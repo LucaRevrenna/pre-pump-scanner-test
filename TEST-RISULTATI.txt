@@ -1,0 +1,10 @@
+test_books (test_free42.Tests.test_books) ... ok
+test_schedule (test_free42.Tests.test_schedule) ... ok
+test_config_snapshot (test_release42.Release.test_config_snapshot) ... ok
+test_ml_insufficient (test_release42.Release.test_ml_insufficient) ... ok
+test_postmarket (test_release42.Release.test_postmarket) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK

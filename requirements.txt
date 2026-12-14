@@ -1,0 +1,6 @@
+pandas
+numpy
+yfinance
+requests
+
+scikit-learn>=1.5,<2
