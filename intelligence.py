@@ -48,6 +48,28 @@ def enrich(rows):
     from ml42 import fit
     models, validation=fit(pool,min((r['date'] for r in rows),default='0000'))
     for r in rows:
-        r['ml']={'validation':validation,'prob':{k:round(float(m.predict_proba([r['_vector']])[0,1])*100,1) for k,m in models.items()}}
+        # Missing indicators are not evidence of a zero probability.
+        probs={k:None for k in models}
+        try:
+            v=np.asarray(r.get('_vector'),dtype=float)
+            valid=v.shape==(5,) and bool(np.isfinite(v).all())
+        except (TypeError, ValueError, OverflowError):
+            valid=False
+        status='available' if models else 'insufficient'
+        if not valid:
+            status='invalid_features'
+            r['_vector']=[float('nan')]*5
+            print(f"ML skipped: {r['symbol']} (invalid features)")
+        else:
+            for k,m in models.items():
+                try:
+                    p=float(m.predict_proba([v])[0,1])
+                    if not math.isfinite(p) or not 0<=p<=1:
+                        raise ValueError('Invalid probability')
+                    probs[k]=round(p*100,1)
+                except Exception as exc:
+                    status='prediction_error'
+                    print(f"ML skipped: {r['symbol']} {k} ({type(exc).__name__})")
+        r['ml']={'validation':validation,'prob':probs,'status':status}
         r['technical_score']=r['score']; r['comparison']=compare(r,pool); r['news']=news(r['symbol']) if r['symbol'] in ids else {'status':'not_scanned','items':[],'score':0}; c=r['comparison']; risk=any(i['label']=='rischio' for i in r['news']['items']); r['score']=round(.5*r['technical_score']+r['news']['score']+(25*(c['prob']['20'] or 0)/100 if c['sufficient'] else 0)); r['qualified']=bool(r['signal'] and c['sufficient'] and r['news']['status']=='available' and r['news']['score']>0 and not risk and r['score']>=65)
     return sorted(rows,key=lambda r:(r['qualified'],r['score']),reverse=True)
