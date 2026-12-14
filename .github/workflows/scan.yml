@@ -1,0 +1,58 @@
+name: Scanner automatico
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7 6,7,21,22 * * 1-5'
+    - cron: '30 14,15 * * 1-5'
+    - cron: '0 19,20 * * 1-5'
+    - cron: '15 0,1 * * 2-6'
+    - cron: '37 7-20 * * 1-5'
+    - cron: '11 3 * * 0'
+    - cron: '5 16,17 * * 0'
+permissions:
+  contents: write
+concurrency:
+  group: scanner
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Scansione
+        run: python schedule42.py
+        env:
+          SCAN_CRON: ${{ github.event.schedule }}
+          SCAN_EVENT: ${{ github.event_name }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          APP_URL: ${{ vars.APP_URL || 'https://lucarevrenna.github.io/pre-pump-scanner-test/' }}
+          SYMBOLS: ${{ vars.SYMBOLS }}
+      - run: |
+          git config user.name scanner-bot
+          git config user.email scanner@users.noreply.github.com
+          git add -A docs/
+          git diff --cached --quiet || git commit -m 'Aggiornamento scanner'
+          git push origin HEAD:main
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+  deploy:
+    needs: scan
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pubblica app
+        id: deployment
+        uses: actions/deploy-pages@v4
