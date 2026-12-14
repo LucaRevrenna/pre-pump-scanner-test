@@ -44,10 +44,13 @@ def update(state, quotes, signals, now, capital=20000, stake=1000, max_positions
 
 def main():
     import yfinance as yf
+    from quality421 import checked
     path=Path('docs/data.json'); d=json.loads(path.read_text()); now=dt.datetime.now(dt.timezone.utc).isoformat(); state=d.get('paper') or {}; from config42 import load; cfg=load(); start=state.get('started',now); signals=[h for h in d.get('history',[]) if h.get('proposed','')>=start and h.get('classification_verified') and h.get('qualified')]; signals+=d.get('postmarket',{}).get('signals',[]); symbols={h['symbol'] for h in signals if (dt.datetime.fromisoformat(now)-dt.datetime.fromisoformat(h['proposed'])).days<=cfg['entry_expiry_days']}; signals=[h for h in signals if h['symbol'] in symbols]; symbols.update(s for b in state.get('books',{}).values() for s in b['open']); quotes={}; fx={}; errors=[]
     for s in sorted(symbols):
         try:
-            t=yf.Ticker(s); bars=t.history(period='5d',interval='30m',auto_adjust=False); bars=bars[bars.index+dt.timedelta(minutes=30)<=dt.datetime.now(dt.timezone.utc)]; a=bars.iloc[-1]; stamp=(bars.index[-1]+dt.timedelta(minutes=30)).tz_convert('UTC').isoformat(); currency=t.fast_info.currency; scale=.01 if currency in ('GBp','GBX') else 1; currency='GBP' if scale==.01 else currency
+            t=yf.Ticker(s); bars=t.history(period='5d',interval='30m',auto_adjust=False); bars=bars[bars.index+dt.timedelta(minutes=30)<=dt.datetime.now(dt.timezone.utc)]; bars,bad=checked(bars);
+            if bad.iloc[-2:].any(): raise ValueError("Quotazione sospetta")
+            a=bars.iloc[-1]; stamp=(bars.index[-1]+dt.timedelta(minutes=30)).tz_convert('UTC').isoformat(); currency=t.fast_info.currency; scale=.01 if currency in ('GBp','GBX') else 1; currency='GBP' if scale==.01 else currency
             if currency not in fx:
                 fx[currency]=1 if currency=='EUR' else float(yf.Ticker(currency+'EUR=X').history(period='5d').Close.iloc[-1])
             price=float(a.Close)*scale*fx[currency]

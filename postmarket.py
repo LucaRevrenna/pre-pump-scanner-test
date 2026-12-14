@@ -3,6 +3,8 @@ import json, sys, datetime as dt, math, os, requests
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import yfinance as yf
+from quality421 import checked
+from antispam421 import notify
 P=Path('docs/data.json')
 def main():
  d=json.loads(P.read_text()); now=dt.datetime.now(dt.timezone.utc); ny=now.astimezone(ZoneInfo('America/New_York')); radar=d.setdefault('postmarket',{}); rows=[]; errors=[]
@@ -11,7 +13,9 @@ def main():
  for r in source:
   s=r['symbol']
   try:
-   bars=yf.Ticker(s).history(period='5d',interval='15m',prepost=verify,auto_adjust=False); bars=bars[bars.index+dt.timedelta(minutes=15)<=now]; local=bars.tz_convert('America/New_York'); day=ny.date() if not verify else dt.date.fromisoformat(r['session']); today=local[local.index.date==day]; regular=today.between_time('09:30','15:59');
+   bars=yf.Ticker(s).history(period='5d',interval='15m',prepost=verify,auto_adjust=False); bars=bars[bars.index+dt.timedelta(minutes=15)<=now]; bars,bad=checked(bars);
+   if bad.iloc[-12:].any(): continue
+   local=bars.tz_convert('America/New_York'); day=ny.date() if not verify else dt.date.fromisoformat(r['session']); today=local[local.index.date==day]; regular=today.between_time('09:30','15:59');
    if verify:
     after=today.between_time('16:00','19:59'); r['post_return']=float((after.Close.iloc[-1]/regular.Close.iloc[-1]-1)*100) if len(after) and len(regular) else None; rows.append(r); continue
    if len(regular)<12 or ny.hour!=15: continue
@@ -24,9 +28,9 @@ def main():
   for r in selected:
    if any(x['symbol']==r['symbol'] and x['session']==r['session'] for x in signals): continue
    signals.append({**r,'proposed':now.isoformat(),'postmarket':True})
-   if os.getenv('NTFY_TOPIC'):
-    try: requests.post('https://ntfy.sh/'+os.environ['NTFY_TOPIC'],data=('POST-MARKET RADAR: '+r['symbol']).encode(),timeout=15).raise_for_status()
-    except Exception as e: errors.append('Notifica: '+type(e).__name__)
+  try:
+   notify(d,[dict(symbol=r['symbol'],rank=r['rvol'],message=f"{r['symbol']}: RVOL {r['rvol']:.1f}x, variazione {r['change']:.1f}%") for r in selected],channel='postmarket')
+  except Exception as e: errors.append('Notifica: '+type(e).__name__)
   radar['signals']=signals[-300:]
  radar.update(rows=rows if verify else sorted(rows,key=lambda r:r['rvol'],reverse=True)[:3],updated=now.isoformat(),errors=errors,mode='verify' if verify else 'scan'); P.write_text(json.dumps(d,allow_nan=False))
 if __name__=='__main__': main()

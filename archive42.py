@@ -4,7 +4,7 @@ from pathlib import Path
 P=Path('docs/events42.json')
 def archive(events):
  old=json.loads(P.read_text()) if P.exists() else []
- merged={(e['symbol'],e['date']):e for e in old+events if e.get('date') and all(math.isfinite(x) for x in e['v'])}
+ merged={(e['symbol'],e['date']):e for e in old+events if e.get('quality_version')==421 and e.get('date') and all(math.isfinite(x) for x in e['v'])}
  rows=sorted(merged.values(),key=lambda e:(e['date'],e['symbol']))
  P.write_text(json.dumps(rows,allow_nan=False)); return rows
 

@@ -71,5 +71,14 @@ def enrich(rows):
                     status='prediction_error'
                     print(f"ML skipped: {r['symbol']} {k} ({type(exc).__name__})")
         r['ml']={'validation':validation,'prob':probs,'status':status}
-        r['technical_score']=r['score']; r['comparison']=compare(r,pool); r['news']=news(r['symbol']) if r['symbol'] in ids else {'status':'not_scanned','items':[],'score':0}; c=r['comparison']; risk=any(i['label']=='rischio' for i in r['news']['items']); r['score']=round(.5*r['technical_score']+r['news']['score']+(25*(c['prob']['20'] or 0)/100 if c['sufficient'] else 0)); r['qualified']=bool(r['signal'] and c['sufficient'] and r['news']['status']=='available' and r['news']['score']>0 and not risk and r['score']>=65)
+        r['technical_score']=r['score']; r['comparison']=compare(r,pool); r['news']=news(r['symbol']) if r['symbol'] in ids else {'status':'not_scanned','items':[],'score':0}
+        c=r['comparison']; risk=any(i['label']=='rischio' for i in r['news']['items'])
+        r['score']=round(.5*r['technical_score']+.8*r['news']['score']+(30*(c['prob']['20'] or 0)/100 if c['sufficient'] else 0))
+        reasons=[]
+        if not r['signal']: reasons.append('Segnale tecnico assente')
+        if not c['sufficient']: reasons.append('Storico insufficiente')
+        if risk: reasons.append('Notizia di rischio')
+        if r['score']<60: reasons.append('Score inferiore a 60')
+        r['qualification_reasons']=reasons; r['qualified']=not reasons
+        r['signal_type']='PRE-PUMP CATALIZZATORE' if r['news']['score']>0 else 'PRE-PUMP TECNICO'
     return sorted(rows,key=lambda r:(r['qualified'],r['score']),reverse=True)

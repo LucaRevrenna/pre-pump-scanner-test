@@ -11,7 +11,7 @@ def identify(symbol):
     names=' '.join(str(info.get(k) or '') for k in ('longName','shortName'))
     kind=str(info.get('quoteType') or '').upper()
     industry=str(info.get('industry') or '')
-    if (kind and kind!='EQUITY') or EXCLUDED.search(names) or 'shell compan' in industry.lower() or symbol in {'SDHIU','AACP'}:
+    if (kind and kind!='EQUITY') or EXCLUDED.search(names) or 'shell compan' in industry.lower() or re.search(r"closed.end|investment fund|investment trust|asset management fund", names+" "+industry,re.I) or symbol in {"SOR",'SDHIU','AACP'}:
         raise ValueError('ESCLUSO: strumento non pertinente')
     exchange=info.get('exchange'); currency=info.get('currency')
     # Missing metadata is not evidence of an ordinary operating share.

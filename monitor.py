@@ -10,12 +10,14 @@ def main():
   s=r['symbol']; a=scores.setdefault(s,{}); a[r['date']]={'score':r.get('score'),'price':r.get('price'),'qualified':r.get('qualified')};
   if r.get('sector') and isinstance(r.get('week'),(float,int)): sectors.setdefault(r['sector'],[]).append(r['week'])
  m['sectors']=[{'name':s,'median':statistics.median(v),'n':len(v)} for s,v in sectors.items()]; m['sectors'].sort(key=lambda x:x['median'],reverse=True)
- cp=Path('docs/candidates.json'); parts=json.loads(cp.read_text()).get('parts',{}) if cp.exists() else {}; missed=m.setdefault('missed',{}); covered=set()
+ cp=Path('docs/candidates.json'); parts=json.loads(cp.read_text()).get('parts',{}) if cp.exists() else {}; missed={}; m['missed']=missed; m['quarantine']=[]; covered=set()
  for part in parts.values():
   covered.update(part.get('covered_symbols',[]))
   for r in part.get('surges',[]):
+   if r.get('quality_version')!=421: continue
+   if r.get('quality_status')!='screened': m['quarantine'].append(r); continue
    key=r['symbol']+'|'+r['date']; prior=any(h['symbol']==r['symbol'] and h.get('proposed','')[:10]<r['date'] and h.get('proposed','')[:10]>=r['start'] for h in d.get('history',[])); missed[key]={**r,'prior_signal':prior}
- m['covered']=len(covered); m['updated']=now.isoformat(); m['version']='4.2'; m['benchmarks']={}
+ m['covered']=len(covered); m['updated']=now.isoformat(); m['version']='4.2.1'; m['benchmarks']={}
  for s in ['SPY','URTH']:
   try:
    x=yf.Ticker(s).history(period='3mo',auto_adjust=True).Close.dropna(); m['benchmarks'][s]={'date':str(x.index[-1].date()),'return_20':float((x.iloc[-1]/x.iloc[-21]-1)*100)}
