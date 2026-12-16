@@ -40,7 +40,7 @@ jobs:
           git add -A docs/
           git diff --cached --quiet || git commit -m 'Aggiornamento scanner'
           git push origin HEAD:main
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: docs
   deploy:
