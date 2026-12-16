@@ -75,7 +75,9 @@ def main():
                 streams[s].append({**quotes[s],'time':end,'start':start_bar,'session':str(idx.date()),'raw':float(bar.Close),'eur':float(bar.Close)*rate(idx.date()),'open_raw':float(bar.Open),'open_eur':float(bar.Open)*rate(idx.date()),'high_eur':float(bar.High)*rate(idx.date()),'low_eur':float(bar.Low)*rate(idx.date()),'currency':currency,'fx':rate(idx.date()),'unsafe':bool(bad.iloc[i]),'interval_minutes':5,'rvol':float(bar.Volume/base) if base>0 else None,'dates':[x for x in quotes[s]['dates'] if x<=str(idx.date())]})
         except Exception as e: errors.append(s+': '+type(e).__name__)
     from config42 import load
-    cfg=load(); d['paper']=replay(state,streams,signals,now,cfg);  d['paper']['config']=cfg; d['paper']['started']=start; d['paper']['errors']=errors; d['paper']['updated']=now; path.write_text(json.dumps(d,allow_nan=False))
+    cfg=load(); d['paper']=replay(state,streams,signals,now,cfg);  d['paper']['config']=cfg; d['paper']['started']=start; d['paper']['errors']=errors; d['paper']['updated']=now;
+    from sync43 import sync_portfolio_history
+    sync_portfolio_history(d,streams); path.write_text(json.dumps(d,allow_nan=False))
 def replay(state,streams,signals,now,cfg):
     options={k:cfg[k] for k in ('capital','stake','max_positions','max_sessions','entry_expiry_days')}
     options['strategies']=cfg.get('strategies')

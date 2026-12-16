@@ -35,9 +35,16 @@ if __name__=='__main__':
         due=local.replace(hour=16 if (local.hour,local.minute)>=(16,30) else 8,minute=30 if (local.hour,local.minute)>=(16,30) else 0,second=0,microsecond=0)
         if local>=due and (last is None or last<due): jobs=['broad','run','intraday','portfolio','catalysts42','monitor']
     from optimization44 import record
-    record()
+    entries=record()
     print('Pianificazione:',cron,jobs,flush=True)
     env={**os.environ,'SHARD':str((now.date().toordinal()*3+now.hour//8)%4),'WEEKLY_REPORT':str(int(cron=='5 16,17 * * 0'))}
     for job in jobs:
         if job=='universe' and os.path.exists('docs/universe.json') and cron!='11 3 * * 0': continue
         subprocess.run([sys.executable,('postmarket' if job=='postmarket_verify' else job)+'.py']+(['verify'] if job=='postmarket_verify' else []),env=env,check=True)
+
+    p=Path('docs/data.json')
+    if p.exists():
+        data=json.loads(p.read_text()); data['release']='4.3.3'; data['optimization_history']=entries
+        data['algorithm_config']=entries[-1]['snapshot']['config'] if entries else None
+        q=Path('docs/quarantine433.json'); data['quarantine']=json.loads(q.read_text()) if q.exists() else {}
+        p.write_text(json.dumps(data,allow_nan=False))

@@ -1,6 +1,8 @@
 import requests, json, os
 from pathlib import Path
 from engine import DEFAULT
+from hygiene433 import normalize, excluded
+from identity import EXCLUDED
 
 def refresh():
     p=Path('docs/universe.json'); old=json.loads(p.read_text()) if p.exists() else {}
@@ -12,7 +14,8 @@ def refresh():
             import csv,io
             for row in csv.DictReader(io.StringIO(r.text),delimiter='|'):
                 s=row.get('Symbol') or row.get('ACT Symbol') or ''
-                if s and s.isascii() and s.replace('.','').replace('-','').isalnum() and row.get('ETF')=='N' and row.get('Test Issue')=='N': symbols.add(s.replace('.','-'))
+                if s and s.isascii() and s.replace('.','').replace('-','').isalnum() and row.get('ETF')=='N' and row.get('Test Issue')=='N': 
+                    if not EXCLUDED.search(row.get('Security Name','')): symbols.add(s.replace('.','-'))
         except Exception as e: errors.append(str(e))
     # Yahoo screener pagination: international small and micro caps, best effort.
     import yfinance as yf
@@ -25,5 +28,5 @@ def refresh():
                 if len(quotes)<250: break
         except Exception as e: errors.append(region+': '+str(e))
     symbols.update(x.strip() for x in os.getenv('SYMBOLS','').split(',') if x.strip())
-    out={'symbols':sorted(symbols),'errors':errors}; p.write_text(json.dumps(out)); return out
+    out={'symbols':sorted({normalize(s) for s in symbols if not excluded(normalize(s))}),'errors':errors}; p.write_text(json.dumps(out)); return out
 if __name__=='__main__': refresh()

@@ -3,8 +3,8 @@ import numpy as np
 import yfinance as yf
 import requests, os, json
 from pathlib import Path
-from quality421 import checked, VERSION
-DEFAULT='FAMI, GME, AMC, KOSS, SNDL, BBAI, LUNR, OPEN, PLUG, BNGO, GNS, MULN, TTOO, ATER, NIO, 4DS.AX, DUG.AX, PLS.AX, 9984.T, 700.HK, 9866.HK, 1211.HK, 1COV.DE, VNA.DE, NEL.OL, ITM.L, CWR.L, AFC.L, EOSE, QS, RGTI, QBTS, IONQ, SLS, ATOS, SAVA, ABCL, HUT, BITF, HIVE, HIVE.V, NUMI.TO, ACB.TO, TLRY, TIS.MI, GIG.MI, CY4.MI, SFT.MI, ALHGR.PA, ALNOV.PA, ALATA.PA'
+from quality421 import checked_recent, VERSION
+DEFAULT='FAMI, GME, AMC, KOSS, SNDL, BBAI, LUNR, OPEN, PLUG, BNGO, GNS, MULN, TTOO, ATER, NIO, 4DS.AX, DUG.AX, PLS.AX, 9984.T, 0700.HK, 9866.HK, 1211.HK, 1COV.DE, VNA.DE, NEL.OL, ITM.L, CWR.L, AFC.L, EOSE, QS, RGTI, QBTS, IONQ, SLS, ATOS, SAVA, ABCL, HUT, BITF, HIVE, HIVE.V, NUMI.TO, ACB.TO, TLRY, TIS.MI, GIG.MI, CY4.MI, SFT.MI, ALHGR.PA, ALNOV.PA, ALATA.PA'
 def features(d):
  c=d.Close; v=d.Volume; r=c.pct_change(); obv=(np.sign(c.diff())*v).fillna(0).cumsum(); delta=c.diff(); up=delta.clip(lower=0).rolling(14).mean(); dn=-delta.clip(upper=0).rolling(14).mean()
  return pd.DataFrame({'price':c,'rvol':v/v.shift().rolling(20).mean(),'change':r*100,'week':c.pct_change(5)*100,'turnover':c*v,'obv':obv.diff(5),'rsi':(100-100/(1+up/dn.replace(0,np.nan))).mask((dn==0)&(up>0),100).mask((dn==0)&(up==0),50),'compression':(c.rolling(10).std()/c.rolling(20).std()),'entry':d.High.shift().rolling(10).max(),'low':d.Low.shift().rolling(5).min()})
@@ -15,7 +15,7 @@ def analyze(symbol,rv=3,change=12):
  from identity import identify
  identity=identify(symbol)
  d=ticker.history(period='5y',auto_adjust=False,actions=True)
- d,quality_bad=checked(d)
+ d,quality_bad=checked_recent(d)
  latest=float(d.Close.iloc[-1]); latest_date=str(d.index[-1].date())
  if len(d) and str(d.index[-1].date())==str(pd.Timestamp.now(tz=d.index.tz).date()): d=d.iloc[:-1]
  if len(d)<40: raise ValueError('Storico insufficiente')

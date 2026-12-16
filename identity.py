@@ -1,10 +1,12 @@
 import re
+from hygiene433 import excluded, valid_isin
 from functools import lru_cache
 import yfinance as yf
 EXCLUDED = re.compile(r"\b(?:acquisition|blank[ -]check|spac|warrants?|preferred|preference|rights?|units?|depositary shares)\b", re.I)
 EXCHANGES = {'NMS':'NASDAQ','NGM':'NASDAQ','NCM':'NASDAQ','NYQ':'NYSE','ASE':'AMEX','PCX':'AMEX','LSE':'LSE','MIL':'MIL','PAR':'EURONEXT','AMS':'EURONEXT','GER':'XETR','HKG':'HKEX','ASX':'ASX','TOR':'TSX','VAN':'TSXV','JPX':'TSE','STO':'OMXSTO','OSL':'OSL','SWX':'SIX'}
 @lru_cache(maxsize=4096)
 def identify(symbol):
+    if excluded(symbol): raise ValueError('ESCLUSO: suffisso strumento')
     try: info=yf.Ticker(symbol).get_info() or {}
     except Exception: info={}
     name=info.get('longName') or info.get('shortName') or ''
@@ -24,5 +26,9 @@ def identify(symbol):
     # Only use a direct chart for simple US symbols; elsewhere use symbol search.
     tv_symbol=f'{tv}:{symbol}' if tv in {'NASDAQ','NYSE','AMEX'} and re.fullmatch(r'[A-Z]+',symbol) else None
     isin=info.get("isin")
-    if not isinstance(isin,str) or not re.fullmatch(r"[A-Z]{2}[A-Z0-9]{9}[0-9]",isin): isin=None
+    if not valid_isin(isin):
+        # Avoid speculative search matches; accept only provider's exact-symbol metadata.
+        try: isin=yf.Ticker(symbol).get_isin()
+        except Exception: isin=None
+    if not valid_isin(isin): isin=None
     return dict(isin=isin,sector=info.get("sector"),industry=industry,name=name,exchange=info.get('fullExchangeName') or exchange,currency=currency,classification_verified=True,tradingview_symbol=tv_symbol,identity_version=2)

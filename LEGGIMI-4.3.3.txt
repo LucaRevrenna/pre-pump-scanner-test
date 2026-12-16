@@ -1,0 +1,14 @@
+PRE-PUMP 4.3.3 — aggiornamento del repository di prova
+Backup e disattivazione temporanea del workflow prima di caricare.
+Caricare i file root, poi i file docs, poi .github/workflows/scan.yml.
+Questo ZIP non contiene JSON operativi: non cancellare i dati esistenti.
+Riattivare e lanciare una scansione manuale; controllare log e diagnostica.
+Modifiche: filtro suffissi US, normalizzazione HK, quarantena temporanea,
+OHLCV: solo suffisso valido consecutivo di almeno 40 barre per analisi deep,
+contatori separati, ISIN best effort con checksum, sincronizzazione storico
+con quotazioni 5m disponibili, esportazione configurazione e archivio,
+versione UI e upload-pages-artifact v4. Nessuna modifica alle soglie.
+Limiti: Yahoo non disponibile in ambiente locale; test offline, non prova
+operativa. ISIN non garantito; checksum non prova identita. Quarantena
+non prova delisting. Storico e portafogli hanno basi di prezzo differenti.
+Strategie e motore di esecuzione esistenti mantenuti, non certificati.
