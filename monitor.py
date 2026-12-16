@@ -17,7 +17,17 @@ def main():
    if r.get('quality_version')!=421: continue
    if r.get('quality_status')!='screened': m['quarantine'].append(r); continue
    key=r['symbol']+'|'+r['date']; prior=any(h['symbol']==r['symbol'] and h.get('proposed','')[:10]<r['date'] and h.get('proposed','')[:10]>=r['start'] for h in d.get('history',[])); missed[key]={**r,'prior_signal':prior}
- m['covered']=len(covered); m['updated']=now.isoformat(); m['version']='4.2.1'; m['benchmarks']={}
+ from missed43 import update_missed, follow
+ archive=update_missed(d,parts,now.isoformat())
+ for episode in archive.values():
+  if episode.get('sessions',0)>=90: continue
+  try:
+   from quality421 import checked
+   bars,bad=checked(yf.Ticker(episode['symbol']).history(start=episode['first_seen'][:10],auto_adjust=False,actions=True))
+   if bad.any(): episode['follow_status']='Quarantena: split o dato sospetto'; continue
+   follow(episode,{str(i.date()):float(v) for i,v in bars.Close.items() if i.date()<now.date()}); episode['follow_status']='Prezzi giornalieri osservati'
+  except Exception: episode['follow_status']='Dati non disponibili'
+ m['covered']=len(covered); m['updated']=now.isoformat(); m['version']='4.3'; m['benchmarks']={}
  for s in ['SPY','URTH']:
   try:
    x=yf.Ticker(s).history(period='3mo',auto_adjust=True).Close.dropna(); m['benchmarks'][s]={'date':str(x.index[-1].date()),'return_20':float((x.iloc[-1]/x.iloc[-21]-1)*100)}

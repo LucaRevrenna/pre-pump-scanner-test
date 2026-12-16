@@ -1,0 +1,7 @@
+/tmp/pp43/test_quality421.py:13: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '0.1' has dtype incompatible with int64, please explicitly cast to a compatible dtype first.
+  d=self.bars(np.linspace(10,16,21)); d.iloc[-2,-1]=.1; self.assertEqual(surge(d)['quality_status'],'quarantine')
+----------------------------------------------------------------------
+Ran 22 tests in 0.037s
+
+OK
+Compilazione Python e sintassi JS: OK

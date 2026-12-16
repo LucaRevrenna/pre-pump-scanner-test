@@ -1,0 +1,7 @@
+PRE-PUMP 4.3 – pacchetto completo per collaudo
+1. Disabilitare workflow nel repository TEST; attendere fine di eventuali job.
+2. Fare backup con Code > Download ZIP. Conservare configurazione personale config42.json.
+3. Caricare file root, poi i file docs (solo interfaccia e icone), poi verificare scan.yml.
+4. Riabilitare workflow e avviare manualmente. Verificare log, app, storico, portafogli, ntfy e installazione Android.
+5. Non usare il repository originale finché il collaudo non è riuscito.
+Non cancellare JSON operativi. Nessuna API a pagamento aggiunta.

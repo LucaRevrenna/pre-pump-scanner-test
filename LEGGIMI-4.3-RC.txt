@@ -1,0 +1,4 @@
+4.3 RC — candidata parziale, NON definitiva.
+Base: pacchetto 4.2.1 antispam + interfaccia 4.2.2, non snapshot live.
+Correzioni: pianificazione su slot cron, rotazione shard, aggiornamento storico con barra oraria, manifest e icone PWA, pulsanti responsive, export ottimizzazione e portafogli, ML espandibile.
+Limiti: ritardi oltre lo slot successivo possono ancora confondere il cron; verifica reale GitHub/Android necessaria. Simulatore non ancora corretto per tutte le barre intermedie, prezzi di ingresso e split; classificazione opportunità mancate, archivio copertura, manuale e ottimizzazione statistica completa da completare. Non installare in produzione. Nessun dato storico incluso: non sovrascrivere JSON generati. Nessun segreto incluso.

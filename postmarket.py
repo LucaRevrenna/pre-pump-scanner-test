@@ -13,12 +13,12 @@ def main():
  for r in source:
   s=r['symbol']
   try:
-   bars=yf.Ticker(s).history(period='5d',interval='15m',prepost=verify,auto_adjust=False); bars=bars[bars.index+dt.timedelta(minutes=15)<=now]; bars,bad=checked(bars);
+   bars=yf.Ticker(s).history(period='5d',interval='5m',prepost=verify,auto_adjust=False); bars=bars[bars.index+dt.timedelta(minutes=5)<=now]; bars,bad=checked(bars);
    if bad.iloc[-12:].any(): continue
    local=bars.tz_convert('America/New_York'); day=ny.date() if not verify else dt.date.fromisoformat(r['session']); today=local[local.index.date==day]; regular=today.between_time('09:30','15:59');
    if verify:
     after=today.between_time('16:00','19:59'); r['post_return']=float((after.Close.iloc[-1]/regular.Close.iloc[-1]-1)*100) if len(after) and len(regular) else None; rows.append(r); continue
-   if len(regular)<12 or ny.hour!=15: continue
+   if len(regular)<36 or ny.hour!=15: continue
    last=regular.iloc[-1]; prev=local[(local.index.date<day)&(local.index.hour==regular.index[-1].hour)&(local.index.minute==regular.index[-1].minute)]; base=prev.Volume.mean(); rv=float(last.Volume/base); vwap=float((regular.Close*regular.Volume).sum()/regular.Volume.sum()); change=float((last.Close/regular.Open.iloc[0]-1)*100)
    if all(math.isfinite(x) for x in (rv,vwap,change)) and rv>=2 and last.Close>vwap and change>0 and last.Close>=regular.High.max()*.98: rows.append({'symbol':s,'session':str(day),'price':float(last.Close),'rvol':rv,'change':change,'probability':None})
   except Exception as e: errors.append(s+': '+type(e).__name__)
