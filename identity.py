@@ -1,14 +1,25 @@
 import re
 from hygiene433 import excluded, valid_isin
 from functools import lru_cache
-import yfinance as yf
-EXCLUDED = re.compile(r"\b(?:acquisition|blank[ -]check|spac|warrants?|preferred|preference|rights?|units?|depositary shares)\b", re.I)
+import market as yf
+import json,time,hashlib
+from pathlib import Path
+from storage import atomic
+from hygiene433 import normalize
+EXCLUDED = re.compile(r"\b(?:etn|etf|exchange.traded|acquisition|blank[ -]check|spac|warrants?|preferred|preference|rights?|units?|depositary shares)\b", re.I)
 EXCHANGES = {'NMS':'NASDAQ','NGM':'NASDAQ','NCM':'NASDAQ','NYQ':'NYSE','ASE':'AMEX','PCX':'AMEX','LSE':'LSE','MIL':'MIL','PAR':'EURONEXT','AMS':'EURONEXT','GER':'XETR','HKG':'HKEX','ASX':'ASX','TOR':'TSX','VAN':'TSXV','JPX':'TSE','STO':'OMXSTO','OSL':'OSL','SWX':'SIX'}
-@lru_cache(maxsize=4096)
+
 def identify(symbol):
-    if excluded(symbol): raise ValueError('ESCLUSO: suffisso strumento')
-    try: info=yf.Ticker(symbol).get_info() or {}
-    except Exception: info={}
+    symbol=normalize(symbol)
+    if not re.fullmatch(r'[A-Z0-9][A-Z0-9.-]{0,20}',symbol) or excluded(symbol): raise ValueError('ESCLUSO: suffisso strumento')
+    path=Path('.cache5')/(hashlib.sha256(symbol.encode()).hexdigest()+'.meta')
+    if path.exists() and time.time()-path.stat().st_mtime<86400:
+        try:
+            cached=json.loads(path.read_text())
+            if cached.get('classification_verified') and cached.get('symbol_key')==symbol and cached.get('identity_version')==2:return cached
+        except (ValueError,TypeError):pass
+    info=yf.Ticker(symbol).get_info()
+    if info.get('symbol','').upper()!=symbol: raise ValueError('NON VERIFICATO: simbolo non corrispondente')
     name=info.get('longName') or info.get('shortName') or ''
     names=' '.join(str(info.get(k) or '') for k in ('longName','shortName'))
     kind=str(info.get('quoteType') or '').upper()
@@ -26,9 +37,14 @@ def identify(symbol):
     # Only use a direct chart for simple US symbols; elsewhere use symbol search.
     tv_symbol=f'{tv}:{symbol}' if tv in {'NASDAQ','NYSE','AMEX'} and re.fullmatch(r'[A-Z]+',symbol) else None
     isin=info.get("isin")
-    if not valid_isin(isin):
-        # Avoid speculative search matches; accept only provider's exact-symbol metadata.
-        try: isin=yf.Ticker(symbol).get_isin()
-        except Exception: isin=None
-    if not valid_isin(isin): isin=None
-    return dict(isin=isin,sector=info.get("sector"),industry=industry,name=name,exchange=info.get('fullExchangeName') or exchange,currency=currency,classification_verified=True,tradingview_symbol=tv_symbol,identity_version=2)
+    result=dict(symbol_key=symbol,verified_at=time.time(),exchange_code=exchange,instrument_status='attivo' if info.get('marketState') in ('REGULAR','CLOSED','PRE','POST') else 'non confermato',isin=isin if valid_isin(isin) else None,sector=info.get("sector"),industry=industry,name=name,exchange=info.get('fullExchangeName') or exchange,currency=currency,classification_verified=True,tradingview_symbol=tv_symbol,identity_version=2)
+
+    atomic(path,json.dumps(result).encode())
+    return result
+
+def enrich_isin(row):
+    if row.get('isin'):return
+    try:
+        code=yf.yf.Ticker(row['symbol']).get_isin()
+        if valid_isin(code):row['isin']=code
+    except Exception:pass

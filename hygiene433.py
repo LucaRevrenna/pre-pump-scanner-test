@@ -21,7 +21,7 @@ def record_errors(errors, successes):
  for e in errors:
   s,_,reason=e.partition(': ')
   if not s or not reason: continue
-  if '429' in reason or 'timeout' in reason.lower(): continue
+  if 'Yahoo ' in reason or 'Fornitore' in reason or '429' in reason or 'timeout' in reason.lower(): continue
   if not any(x in reason.lower() for x in ('404','dati assenti','non verificato','no price data','possibly delisted')): continue
   n=q.get(s,{}).get('count',0)+1
   q[s]={'count':n,'reason':reason,'until':(now+timedelta(days=2 if n>=2 else 0)).isoformat()}

@@ -3,7 +3,7 @@ from storage import save
 import json, datetime as dt, os, statistics, math
 from pathlib import Path
 import requests
-import yfinance as yf
+import market as yf
 P=Path('docs/data.json')
 def main():
  d=json.loads(P.read_text()); m=d.setdefault('monitor',{}); now=dt.datetime.now(dt.timezone.utc); day=now.date().isoformat(); scores=m.setdefault('scores',{}); sectors={}

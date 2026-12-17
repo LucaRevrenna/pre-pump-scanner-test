@@ -12,7 +12,7 @@ def notify(data, candidates, channel='scanner', now=None, send=None):
         prev=state.get(key)
         if prev:
             elapsed=(now-dt.datetime.fromisoformat(prev['at'])).total_seconds()
-            if elapsed<86400 and not (a.get('urgent') and not prev.get('urgent')): continue
+            if elapsed<int(os.getenv('COOLDOWN_SECONDS','86400')) and not (a.get('urgent') and not prev.get('urgent')): continue
         selected.append(a)
         if len(selected)==3: break
     if not selected or not os.getenv('NTFY_TOPIC'): return []
@@ -22,3 +22,42 @@ def notify(data, candidates, channel='scanner', now=None, send=None):
     (send or requests.post)('https://ntfy.sh/'+os.environ['NTFY_TOPIC'],data='\n'.join(a['message'] for a in selected).encode(),headers=headers,timeout=15).raise_for_status()
     for a in selected: state[channel+':'+a['symbol']]={'at':now.isoformat(),'urgent':bool(a.get('urgent'))}
     return selected
+
+def enqueue(data,items,channel='scanner',now=None):
+    import hashlib
+    now=now or dt.datetime.now(dt.timezone.utc)
+    queue=data.setdefault('outbox',{})
+    for a in items:
+        kind=a.get('kind','pump' if a.get('urgent') else channel)
+        key=hashlib.sha256('|'.join((channel,kind,a['symbol'],a.get('date',now.date().isoformat()))).encode()).hexdigest()
+        queue.setdefault(key,{**a,'channel':channel,'kind':kind,'created':now.isoformat(),'expires':(now+dt.timedelta(hours=2 if kind=='pump' else 24)).isoformat(),'status':'pending','attempts':0})
+    return queue
+
+def drain(data,send=None,now=None,checkpoint=None):
+    now=now or dt.datetime.now(dt.timezone.utc)
+    if send is None and (os.getenv('GITHUB_REF')!='refs/heads/main' or os.getenv('ENABLE_PUSH')!='1'):return []
+    queue=data.get('outbox',{})
+    sent=[]
+    def day(t):return dt.datetime.fromisoformat(t).astimezone(__import__('zoneinfo').ZoneInfo('Europe/Rome')).date()
+    def group(a):return 'urgent' if a.get('urgent') else 'updates' if a['kind'] in ('report','conferma','accelerazione') else 'new'
+    for k,a in sorted(queue.items(),key=lambda x:(not x[1].get('urgent'),-x[1].get('rank',0),x[0])):
+        if a['status']!='pending':continue
+        if a['expires']<=now.isoformat():a['status']='expired';continue
+        if len(sent)>=3:continue
+        if sum(group(b)==group(a) and day(b['sent'])==day(now.isoformat()) for b in queue.values() if b.get('sent'))>=3:continue
+        if group(a)=='new' and a['channel']=='scanner' and not any(r['symbol']==a['symbol'] and r.get('qualified') for r in data['rows']):continue
+        if group(a)=='new' and data.get('deep_status',{}).get('status') in ('fallita','degradata'):continue
+        if not os.getenv('NTFY_TOPIC'):continue
+        a['status']='sending'
+        if checkpoint:checkpoint(data)
+        try:
+            result=notify(data,[a],channel=a['channel'],now=now,send=send)
+        except Exception as exc:
+            a.update(status='pending',attempts=a['attempts']+1,error=type(exc).__name__)
+            if checkpoint:checkpoint(data)
+            break
+        if result:
+            a.update(status='sent',sent=now.isoformat());sent.append(k)
+        else:a['status']='pending'
+        if checkpoint:checkpoint(data)
+    return sent

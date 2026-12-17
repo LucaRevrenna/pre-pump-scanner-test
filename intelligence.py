@@ -2,7 +2,7 @@
 import re, datetime as dt, math
 from urllib.parse import urlparse
 import numpy as np
-import yfinance as yf
+import market as yf
 TARGETS=(20,50,100,500,1000)
 POS=r'\b(approval|approved|awarded|contract|partnership|beats estimates|raises guidance|positive trial results)\b'
 NEG=r'\b(offering|dilution|bankruptcy|default|delisting|reverse split|trial failure)\b'

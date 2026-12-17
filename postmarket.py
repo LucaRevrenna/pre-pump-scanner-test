@@ -3,7 +3,7 @@ from storage import save
 import json, sys, datetime as dt, math, os, requests
 from pathlib import Path
 from zoneinfo import ZoneInfo
-import yfinance as yf
+import market as yf
 from quality421 import checked
 from antispam421 import notify
 P=Path('docs/data.json')

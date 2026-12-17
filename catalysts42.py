@@ -1,7 +1,7 @@
 from storage import save
 import datetime as dt,json,math
 from pathlib import Path
-import yfinance as yf
+import market as yf
 
 def main():
  p=Path('docs/data.json'); d=json.loads(p.read_text()); today=dt.date.today(); result=[]
