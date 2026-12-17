@@ -95,6 +95,18 @@ def main():
     for s in ["SPY", "URTH"]:
         try:
             x = yf.Ticker(s).history(period="3mo", auto_adjust=True).Close.dropna()
+            if "experiment" in d:
+                from market import close_for
+                from dayzero import after
+
+                x = x[
+                    [
+                        after(d, close_for(i, "NMS")) and close_for(i, "NMS") <= now
+                        for i in x.index
+                    ]
+                ]
+                if len(x) < 21:
+                    continue
             m["benchmarks"][s] = {
                 "date": str(x.index[-1].date()),
                 "return_20": float((x.iloc[-1] / x.iloc[-21] - 1) * 100),
@@ -115,6 +127,7 @@ def main():
         key = local.date().isoformat()
         if local.weekday() == 6 and local.hour >= 18 and m.get("report_queued") != key:
             report = {
+                "experiment": d.get("experiment"),
                 "date": key,
                 "history": d.get("history", []),
                 "paper": d.get("paper", {}),

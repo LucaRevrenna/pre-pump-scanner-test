@@ -9,9 +9,12 @@ P = Path("docs/data.json")
 
 
 def checkpoint(data):
+    from dayzero import seal
+
     save(P, data)
+    seal()
     for args in (
-        ["add", "docs/data.json"],
+        ["add", "docs/data.json", "archive/v5/state.json"],
         ["commit", "-m", "Aggiorna registro consegne"],
         ["push", "origin", "HEAD:main"],
     ):
@@ -26,7 +29,10 @@ if (
 ):
     if not enabled():
         raise SystemExit("Configurazione ntfy non valida")
-    data = json.loads(P.read_text())
+    from dayzero import verify, require
+
+    data = verify()
+    require(data["experiment"]["started"], "Avvio mancante")
     drain(data, checkpoint=checkpoint)
     if data != json.loads(P.read_text()):
         checkpoint(data)

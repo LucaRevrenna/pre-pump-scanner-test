@@ -39,7 +39,7 @@ function prompt422(obj, kind = "azienda") {
       "Analizza la diagnostica dello scanner e proponi correzioni verificabili.",
   };
   return (
-    "PRE-PUMP 5.0 — " +
+    "PRE-PUMP 5.0 — Giorno Zero " + (data.experiment?.started || "in attesa") + " — " +
     (tasks[kind] || tasks.azienda) +
     " Non inventare dati o probabilità. Distingui dati osservati e ipotesi.\n" +
     safeFile5(obj ?? null)
@@ -203,7 +203,7 @@ function csv42(rows, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function manual42() {
-  let book = get("manual42", { cash: 20000, open: {}, closed: [] });
+  let book = get("manual5-zero01", { cash: 20000, open: {}, closed: [] });
   let rows = data.rows.filter(
     (r) => r.classification_verified && r.currency === "EUR" && r.price > 0,
   );
@@ -219,7 +219,7 @@ function manual42() {
     )}<button data-click="exportManual">Esporta manuale</button></article>`;
 }
 function manualBuy42() {
-  let b = get("manual42", { cash: 20000, open: {}, closed: [] }),
+  let b = get("manual5-zero01", { cash: 20000, open: {}, closed: [] }),
     r = manualQuote5($("manualSymbol").value),
     stake = Number($("manualStake").value);
   if (
@@ -248,11 +248,11 @@ function manualBuy42() {
     time: new Date().toISOString(),
     currency: "EUR",
   };
-  save("manual42", b);
+  save("manual5-zero01", b);
   show("paper");
 }
 function manualSell42(s) {
-  let b = get("manual42", {}),
+  let b = get("manual5-zero01", {}),
     p = b.open?.[s],
     r = manualQuote5(s);
   if (!p || !r || !(r.price > 0) || Date.parse(r.date) < Date.parse(p.date))
@@ -274,7 +274,7 @@ function manualSell42(s) {
     exit_time: new Date().toISOString(),
   });
   delete b.open[s];
-  save("manual42", b);
+  save("manual5-zero01", b);
   show("paper");
 }
 function renderMonitoring(p) {

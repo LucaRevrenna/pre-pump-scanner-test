@@ -5,13 +5,13 @@ Solo dopo approvazione, esclusivamente su [LucaRevrenna/pre-pump-scanner-test](h
 ## 1. Salva il punto di partenza
 
 1. In GitHub → Actions disabilita temporaneamente il workflow operativo precedente e attendi la fine delle esecuzioni. Annota il commit corrente di main e crea un branch di backup da quel commit. Scarica anche una copia completa di Git e conserva le impostazioni. Il riferimento storico provato è 54632d0. Se main è avanzato usa il backup più recente.
-2. Dalla vecchia PWA esporta il manuale e il backup dei dati. Conserva il JSON manuale sul telefono e in una seconda posizione privata. Annota liquidità, posizioni, preferiti, eventuali note e configurazione. Il backup Git non include localStorage.
+2. Il manuale precedente è inutilizzato. Eventuali dati locali vanno conservati sul dispositivo o in un backup privato. La 5.0 utilizza chiavi separate per il manuale e le note.
 3. In Settings → Secrets and variables → Actions → Variables imposta ENABLE_SCANS, ENABLE_WATCHDOG, ENABLE_PAGES ed ENABLE_PUSH a 0. Verifica che il piano rimanga gratuito. In Settings → Pages accertati che la sorgente sia GitHub Actions. Se è selezionato un branch, fermati prima del merge e configura la sorgente approvata. Il deploy da branch può aggirare il filtro di pubblicazione.
 
 ## 2. Aggiorna solo il test
 
-4. Apri la [PR 1](https://github.com/LucaRevrenna/pre-pump-scanner-test/pull/1). Controlla repository, destinazione main, controlli verdi e assenza di modifiche inattese a docs/*.json, config42.json e archive. Se main è avanzato ripeti il collaudo di migrazione su una copia con i dati più recenti. Dopo approvazione integra la PR, senza eliminare development-5.0.
-5. Riabilita il workflow Scanner automatico. Con i quattro interruttori a 0 usa Actions → Scanner automatico → Run workflow → main. Questa esecuzione manuale interroga i fornitori e scrive i dati di test su main. Verifica permessi di scrittura del workflow, ultimo successo, copertura, integrità di archive/v5 e dei 11 portafogli. In caso di errori interrompi l'attivazione.
+4. Controlla la [PR 1](https://github.com/LucaRevrenna/pre-pump-scanner-test/pull/1), i test verdi e i nove hash LEGACY descritti in [Giorno Zero](GIORNO_ZERO.md). Se main è avanzato sospendi la procedura e verifica nuovamente il backup. Sono attesi sei JSON cambiati in docs. Integra solo dopo autorizzazione, mantenendo la cronologia Git e development-5.0.
+5. Riabilita Scanner automatico con i quattro interruttori a 0. Solo per il primo avvio autorizzato seleziona Actions → Scanner automatico → Run workflow → main e spunta start_zero. Il workflow registra e salva l’ora UTC prima delle richieste ai fornitori. Controlla il commit di avvio, archive/v5/origin.json, gli 11 portafogli, la prima scansione e la copertura. Se il commit è presente e la scansione fallisce, riprova senza spunta. Se è assente, verifica la causa e lo stato remoto prima di riprovare. Non cancellare mai i marcatori.
 6. Dopo il consenso per la sola PWA di test, abilita ENABLE_PAGES=1. Controlla che l'ambiente github-pages autorizzi main e che il workflow possa distribuire Pages. Alla prossima esecuzione riuscita verifica URL e contenuto pubblicato. Non lanciare scansioni ripetute per accelerare il deploy. Nessun aggiornamento del repository definitivo.
 
 ## 3. Scansioni e avvisi
@@ -21,7 +21,7 @@ Solo dopo approvazione, esclusivamente su [LucaRevrenna/pre-pump-scanner-test](h
 
 ## 4. Android e ChatGPT
 
-9. Apri la PWA online nello stesso profilo Chrome, con lo stesso indirizzo, origine e percorso. Chiudi e riapri la finestra se necessario. Non cancellare i dati del sito. Verifica versione, liquidità, aperte e chiuse. Se il manuale è assente usa Investimenti virtuali → Ripristina manuale da JSON. Il comando compare solo se la chiave è assente. Se sono presenti dati diversi conserva entrambe le copie e interrompi il collaudo.
+9. Riapri la PWA online sullo stesso percorso senza cancellare i dati del sito. Verifica versione, istante iniziale, giorni, sedute NYSE, contatori e risultati dei portafogli. Il manuale nuovo parte vuoto. Il ripristino accetta solo un backup della stessa sperimentazione. Lascia intatti i dati locali precedenti.
 10. In Ottimizza algoritmo scarica il JSON, esamina dati personali e note, prova Condividi file → ChatGPT con dati di prova e controlla che il file risulti allegato prima di decidere se inviarlo. In alternativa allega il JSON da Download e usa Copia prompt breve. L'archivio .json.gz è facoltativo, da decomprimere prima dell'allegato.
 
 ## 5. Ripristino

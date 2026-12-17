@@ -19,6 +19,8 @@ function manualQuote5(s) {
     .filter(
       (x) =>
         x?.symbol === s &&
+        data.experiment?.started &&
+        Date.parse(x.quote_time) >= Date.parse(data.experiment.started) &&
         x.currency === "EUR" &&
         x.classification_verified &&
         !x.stale &&
@@ -61,6 +63,13 @@ function download5(file) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 function file5(obj, name) {
+  if (name !== "config42")
+    obj = {
+      ...(obj && typeof obj === "object" && !Array.isArray(obj)
+        ? obj
+        : { payload: obj }),
+      experiment: data.experiment,
+    };
   return new File(
     [safeFile5(obj ?? null, 0)],
     "PRE-PUMP-5.0-" +
@@ -117,7 +126,27 @@ function health5(m) {
   title.textContent = (offline5 ? "OFFLINE · " : "") + "Scansione " + state;
   if (!at || offline5 || Date.now() - Date.parse(at) > 12 * 3600000)
     title.textContent += " · dati assenti o obsoleti";
-  card.append(title);
+  const exp = data.experiment || { days: 0, sessions: 0 };
+  const heading = document.createElement("h2");
+  heading.textContent = "PRE-PUMP SCANNER 5.0 · Giorno Zero";
+  const info = document.createElement("p");
+  info.textContent =
+    (exp.started
+      ? "Inizio " + exp.started + " · Aggiornato " + (exp.as_of || exp.started)
+      : "In attesa di avvio") +
+    " · Giorni trascorsi " +
+    exp.days +
+    " · Sedute NYSE concluse " +
+    exp.sessions +
+    " · Segnalazioni " +
+    data.history.length +
+    " · Post-market " +
+    (data.postmarket?.generated ?? data.postmarket?.signals?.length ?? 0) +
+    " · Risultati A–K dal Giorno Zero in Portafogli";
+  if (!at && !h.status)
+    title.textContent =
+      (offline5 ? "OFFLINE · " : "") + "In attesa della prima scansione";
+  card.append(heading, info, title);
   for (const line of [
     "Tentativo " +
       shortDate5(h.last_attempt || h.updated) +
@@ -257,7 +286,7 @@ function show(p) {
     }
   }
   if (p === "paper") {
-    if (localStorage.getItem("manual42") === null) {
+    if (localStorage.getItem("manual5-zero01") === null) {
       const input = document.createElement("input");
       input.type = "file";
       input.accept = ".json";
@@ -395,7 +424,14 @@ function show(p) {
         try {
           const r = await fetch("weekly-report.json");
           if (!r.ok) throw Error();
-          download5(file5(await r.json(), "settimanale"));
+          const report = await r.json();
+          if (
+            !data.experiment.started ||
+            report.experiment?.started !== data.experiment.started ||
+            report.experiment.id !== data.experiment.id
+          )
+            throw Error();
+          download5(file5(report, "settimanale"));
         } catch {
           alert("Report non disponibile");
         }
@@ -488,9 +524,16 @@ function trades5(books) {
 
 // Restoration is local only, and never replaces an existing portfolio.
 function restoreManual5(raw) {
-  if (localStorage.getItem("manual42") !== null)
+  if (localStorage.getItem("manual5-zero01") !== null)
     throw Error("Portafoglio già presente");
   const b = JSON.parse(raw);
+  if (
+    !data.experiment.started ||
+    b?.experiment?.id !== data.experiment.id ||
+    b.experiment.started !== data.experiment.started
+  )
+    throw Error("Backup estraneo al Giorno Zero");
+  delete b.experiment;
   if (
     !b ||
     !Number.isFinite(b.cash) ||
@@ -511,5 +554,5 @@ function restoreManual5(raw) {
     )
       throw Error("Operazione non valida");
   }
-  save("manual42", b);
+  save("manual5-zero01", b);
 }

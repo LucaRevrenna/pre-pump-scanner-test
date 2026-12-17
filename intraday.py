@@ -44,6 +44,10 @@ def main():
             ]
             d = d[[x <= datetime.datetime.now(datetime.timezone.utc) for x in ends]]
             d, bad = checked(d)
+            from dayzero import after
+
+            if d.empty or not after(data, d.index[-1]):
+                continue
             if (
                 bad.iloc[-2:].any()
                 or (

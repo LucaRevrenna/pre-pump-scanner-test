@@ -19,7 +19,29 @@ def run():
         publish_tree()
         root_site = Path(".site")
         baseline = json.loads((root_site / "data.json").read_text())
+        import datetime as dt
+        from dayzero import blank
+
+        baseline = blank(baseline["algorithm_config"])
+        now = dt.datetime.now(dt.timezone.utc)
+        baseline["experiment"]["started"] = (now - dt.timedelta(days=7)).isoformat()
+        baseline.pop("notification_guard")
+        baseline.pop("outbox")
         baseline.update(
+            history=[
+                dict(
+                    symbol="SIMTEST",
+                    name="Simulazione",
+                    price=10,
+                    proposed=now.isoformat(),
+                    date=now.date().isoformat(),
+                    quote_time=now.isoformat(),
+                    currency="EUR",
+                    score=65,
+                    rvol=4,
+                    performance=0,
+                )
+            ],
             secondary=["SECOND1", "SECOND2"],
             rejected={"t": [{"symbol": "SIM", "reasons": ["soglia"]}]},
             optimization_history=[
@@ -29,7 +51,9 @@ def run():
             validation={"walk_forward": [{"test": 42}]},
         )
         (root_site / "data.json").write_text(json.dumps(baseline))
-        (root_site / "weekly-report.json").write_text('{"report":"test"}')
+        (root_site / "weekly-report.json").write_text(
+            json.dumps(dict(report="test", experiment=baseline["experiment"]))
+        )
         server = ThreadingHTTPServer(
             ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=".site")
         )
@@ -58,6 +82,23 @@ def run():
                             else route.abort()
                         ),
                     )
+                    page.add_init_script("localStorage.setItem('manual42','legacy')")
+                    if width == 1280:
+                        pending = blank(baseline["algorithm_config"])
+                        (root_site / "data.json").write_text(json.dumps(pending))
+                        page.goto(url)
+                        page.wait_for_selector(".health5")
+                        assert (
+                            "In attesa di avvio"
+                            in page.locator(".health5").inner_text()
+                        )
+                        page.evaluate("show('paper')")
+                        assert page.evaluate("allBooks43().manual") == dict(
+                            cash=20000, open={}, closed=[]
+                        )
+                        assert page.evaluate("manualQuote5('SIM')==null")
+                        assert not errors, errors
+                        (root_site / "data.json").write_text(json.dumps(baseline))
                     page.goto(url)
                     page.wait_for_selector(".health5")
                     page.evaluate("navigator.serviceWorker.ready")
@@ -81,6 +122,9 @@ def run():
                         len(payload["books"]["automatic"]["books"]) == 11
                         and "manual" in payload["books"]
                     )
+                    assert "Giorno Zero" in page.locator(".health5").inner_text()
+                    assert page.evaluate("localStorage.getItem('manual42')") == "legacy"
+                    assert payload["experiment"] == baseline["experiment"]
                     assert payload["data"] == baseline
                     assert payload["rejected"] == baseline["rejected"]
                     assert payload["validation"] == baseline["validation"]
@@ -133,16 +177,19 @@ def run():
                     with page.expect_download() as ev2:
                         page.get_by_text("Report settimanale", exact=True).click()
                     assert json.loads(ev2.value.path().read_text()) == {
-                        "report": "test"
+                        "report": "test",
+                        "experiment": baseline["experiment"],
                     }
                     for tab, name, expected in [
-                        ("history", "storico", baseline["history"]),
+                        ("history", "storico", dict(payload=baseline["history"])),
                         ("paper", "portafogli", payload["books"]),
                     ]:
                         page.evaluate("tab=>show(tab)", tab)
                         with page.expect_download() as download:
                             page.get_by_text("Scarica " + name, exact=True).last.click()
-                        assert json.loads(download.value.path().read_text()) == expected
+                        assert json.loads(download.value.path().read_text()) == dict(
+                            expected, experiment=baseline["experiment"]
+                        )
                     page.evaluate(
                         "window.originalDownload=download5;download5=file=>window.lastFile=file;void 0"
                     )
@@ -150,23 +197,24 @@ def run():
                         page.get_by_text("Scarica " + name, exact=True).last.evaluate(
                             "b=>b.click()"
                         )
-                        assert (
-                            json.loads(page.evaluate("window.lastFile.text()"))
-                            == expected
-                        ), name
+                        assert json.loads(
+                            page.evaluate("window.lastFile.text()")
+                        ) == dict(expected, experiment=baseline["experiment"]), name
                     page.evaluate("show('history')")
                     row = baseline["history"][0]
                     page.get_by_text(
                         "Scarica " + row["symbol"], exact=True
                     ).first.evaluate("b=>b.click()")
-                    assert json.loads(page.evaluate("window.lastFile.text()")) == row
+                    assert json.loads(page.evaluate("window.lastFile.text()")) == dict(
+                        row, experiment=baseline["experiment"]
+                    )
                     page.evaluate("download5=window.originalDownload;void 0")
                     assert "notification_guard" not in ev.value.path().read_text()
                     page.evaluate(
                         """() => {data.rows=data.history.map(x=>({...x,isin:"US0378331005",qualified:true,classification_verified:true,rvol:4,score:62,identity_version:2}));show('scan')}"""
                     )
                     assert page.evaluate(
-                        "document.getElementById('main').textContent.includes('RNTZ')"
+                        "document.getElementById('main').textContent.includes('SIMTEST')"
                     )
                     assert page.locator(
                         'a[href^="https://www.tradingview.com/"]'
@@ -189,13 +237,13 @@ def run():
                     page.evaluate("""() => {
                       data.rows=[{...data.history[0],symbol:'SIM',classification_verified:true,currency:'EUR',price:10,quote_time:new Date(Date.now()-2*86400000).toISOString(),latest:null,quote:null,stale:false}];
                       show('paper');manualBuy42();
-                      if(!get('manual42',{}).open.SIM)throw Error('Acquisto manuale');
+                      if(!get('manual5-zero01',{}).open.SIM)throw Error('Acquisto manuale');
                       data.price_registry={SIM:{...data.rows[0],price:12,quote_time:new Date().toISOString()}};data.rows=[];manualSell42('SIM');
-                      if(!(get('manual42',{}).closed[0].profit>0))throw Error('Profitto');
+                      if(!(get('manual5-zero01',{}).closed[0].profit>0))throw Error('Profitto');
                       data.rows=[{...data.price_registry.SIM,quote_time:new Date(Date.now()-86400000).toISOString()}];data.price_registry={};show('paper');manualBuy42();
                       data.rows[0].price=7;data.rows[0].quote_time=new Date().toISOString();manualSell42('SIM');
-                      if(!(get('manual42',{}).closed[1].profit<0))throw Error('Perdita');
-                      if(get('manual42',{}).closed.length!==2)throw Error('Vendita manuale');
+                      if(!(get('manual5-zero01',{}).closed[1].profit<0))throw Error('Perdita');
+                      if(get('manual5-zero01',{}).closed.length!==2)throw Error('Vendita manuale');
                       navigator.canShare=()=>true;navigator.share=async x=>window.testShared=x.files[0].name;
                       return sendFile5(file5({secret:'redact'},'simulazione'))
                     }""")
@@ -206,11 +254,14 @@ def run():
                         )
                         == "{}"
                     )
-                    manual = page.evaluate("localStorage.getItem('manual42')")
+                    manual = page.evaluate("localStorage.getItem('manual5-zero01')")
                     assert page.evaluate(
                         """()=>{try{restoreManual5('{}')}catch{return true}}"""
                     )
-                    assert page.evaluate("localStorage.getItem('manual42')") == manual
+                    assert (
+                        page.evaluate("localStorage.getItem('manual5-zero01')")
+                        == manual
+                    )
                     worker = root_site / "sw.js"
                     oldtime = worker.stat().st_mtime
                     worker.write_text(worker.read_text() + f"\n// revision {width}\n")
@@ -220,12 +271,18 @@ def run():
                             "navigator.serviceWorker.ready.then(r=>{r.update()})"
                         )
                     page.wait_for_selector(".health5")
-                    assert page.evaluate("localStorage.getItem('manual42')") == manual
+                    assert (
+                        page.evaluate("localStorage.getItem('manual5-zero01')")
+                        == manual
+                    )
                     page.evaluate(
-                        "raw=>{localStorage.removeItem('manual42');restoreManual5(raw)}",
+                        "raw=>{localStorage.removeItem('manual5-zero01');restoreManual5(JSON.stringify({...JSON.parse(raw),experiment:data.experiment}))}",
                         manual,
                     )
-                    assert page.evaluate("localStorage.getItem('manual42')") == manual
+                    assert (
+                        page.evaluate("localStorage.getItem('manual5-zero01')")
+                        == manual
+                    )
                     ctx.set_offline(True)
                     page.reload()
                     page.wait_for_selector(".health5")

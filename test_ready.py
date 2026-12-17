@@ -200,8 +200,8 @@ class Ready(unittest.TestCase):
         )
 
     def test_legacy_replay_base(self):
-        before = json.loads((ROOT / "docs/data.json").read_text())["paper"]
-        now = before["updated"]
+        before = portfolio.update({}, {}, [], "2026-03-10T12:00:00+00:00")
+        now = before["updated"] = "2026-03-10T12:00:00+00:00"
         state = portfolio.replay(before, {}, [], now, DEFAULT)
         portfolio.persist_ledger(state)
         portfolio.load_ledger(state)

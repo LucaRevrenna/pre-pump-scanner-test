@@ -1,4 +1,4 @@
-const CACHE = "pre-pump-502-" + new URL(self.registration.scope).pathname;
+const CACHE = "pre-pump-503-" + new URL(self.registration.scope).pathname;
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -6,11 +6,11 @@ self.addEventListener("install", (e) =>
       .then((c) =>
         c.addAll([
           "./",
-          "base.js?v=502",
-          "actions.js?v=502",
-          "extra.js?v=502",
-          "mobile43.js?v=502",
-          "app5.js?v=502",
+          "base.js?v=503",
+          "actions.js?v=503",
+          "extra.js?v=503",
+          "mobile43.js?v=503",
+          "app5.js?v=503",
           "manifest.json",
           "icon192.png",
           "icon512.png",
@@ -52,7 +52,11 @@ self.addEventListener("fetch", (e) => {
         if (!r.ok) throw Error();
         if (e.request.url.endsWith("/data.json")) {
           const d = await r.clone().json();
-          if (!Array.isArray(d.rows) || !Array.isArray(d.history))
+          if (
+            d.experiment?.id !== "pre-pump-5.0-zero-01" ||
+            !Array.isArray(d.rows) ||
+            !Array.isArray(d.history)
+          )
             throw Error();
         }
         await cache.put(key, r.clone());

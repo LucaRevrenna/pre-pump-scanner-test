@@ -11,11 +11,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - run: python -m unittest discover && python storage.py
+      - run: python dayzero.py verify && python -m unittest discover && python storage.py
       - name: Usa Chrome del runner se disponibile
         run: |
           if ! command -v google-chrome && ! command -v chromium; then

@@ -68,6 +68,10 @@ def main():
                 - 1
             ):
                 continue
+            from dayzero import after as eligible_bar
+
+            if not eligible_bar(d, regular.index[-1]):
+                continue
             last = regular.iloc[-1]
             prev = local[
                 (local.index.date < day)
@@ -111,6 +115,7 @@ def main():
                 for x in signals
             ):
                 continue
+            radar["generated"] = radar.get("generated", len(signals)) + 1
             signals.append({**r, "proposed": now.isoformat(), "postmarket": True})
         try:
             enqueue(

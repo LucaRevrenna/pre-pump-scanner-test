@@ -283,7 +283,13 @@ def main():
         and h.get("classification_verified")
         and h.get("qualified")
     ]
-    signals += d.get("postmarket", {}).get("signals", [])
+    from dayzero import after
+
+    signals += [
+        h
+        for h in d.get("postmarket", {}).get("signals", [])
+        if after(d, h.get("proposed"))
+    ]
     symbols = {
         h["symbol"]
         for h in signals
@@ -743,6 +749,10 @@ def load_ledger(state, recent_from=None):
             if hashlib.sha256(frozen).hexdigest() != key:
                 raise ValueError("Base replay corrotta")
             ledger["base"] = json.loads(frozen)
+        if state.get("experiment_id") and any(
+            state[k] != ledger["base"].get(k) for k in ("experiment_id", "started")
+        ):
+            raise ValueError("Replay di un altro esperimento")
         resume = ledger.get("resume")
         if resume and resume.get("books_hash"):
             if resume.pop("books_hash") == books_hash(state.get("books")):

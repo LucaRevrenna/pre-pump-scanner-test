@@ -94,7 +94,10 @@ const handlers = {
     manualSell42(this.dataset.s);
   },
   exportManual() {
-    exportData(get("manual42", {}), "manuale");
+    exportData(
+      get("manual5-zero01", { cash: 20000, open: {}, closed: [] }),
+      "manuale",
+    );
   },
   exportCsv() {
     csv42(
@@ -156,7 +159,7 @@ const handlers = {
   },
   exportNotes() {
     exportData(
-      JSON.parse(localStorage.getItem("optimization43log") || "[]"),
+      JSON.parse(localStorage.getItem("optimization5-zero01") || "[]"),
       "ottimizzazioni",
     );
   },

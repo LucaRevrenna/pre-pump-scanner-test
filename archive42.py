@@ -9,6 +9,10 @@ P = Path("docs/events42.json")
 
 def archive(events):
     old = json.loads(P.read_text()) if P.exists() else []
+    if Path("dayzero.json").exists() and any(
+        e.get("origin") != "financial-v5" for e in old + events
+    ):
+        raise ValueError("Eventi non validati")
     merged = {
         (e["symbol"], e["date"]): e
         for e in old + events

@@ -18,7 +18,7 @@ python -m playwright install chromium
 python browser_check.py
 ```
 
-Per una copia locale filtrata eseguire una volta `python storage.py` in un checkout di prova senza .site preesistente, quindi `python -m http.server 8000 --bind 127.0.0.1 --directory .site`. La dashboard iniziale usa gli archivi storici originali. Dati nuovi richiedono un aggiornamento controllato. Non lanciare schedule42.py per il collaudo.
+Per una copia locale filtrata eseguire una volta `python storage.py` in un checkout di prova senza .site preesistente, quindi `python -m http.server 8000 --bind 127.0.0.1 --directory .site`. La dashboard parte in attesa del [Giorno Zero](GIORNO_ZERO.md). Dati nuovi richiedono un aggiornamento controllato. Non lanciare schedule42.py per il collaudo.
 
 ## Uso
 
@@ -31,7 +31,7 @@ In Ottimizza algoritmo scaricare il JSON, esaminarlo, copiare il prompt breve e 
 ## Pubblicazione futura, solo dopo approvazione
 
 1. Controllare PR, CI, archivio, costi e limiti del piano gratuito. La pubblicazione va sospesa se il piano richiede spesa. Verificare che GitHub Pages usi GitHub Actions e che i permessi di scrittura siano limitati al processo autorizzato.
-2. Sospendere temporaneamente le scansioni e creare un nuovo backup della punta operativa e dei dati browser. Confrontare main corrente con la base del branch. Conservare i JSON aggiornati di main e l'eventuale registro di replay corrispondente. Non ripristinare file vecchi sopra lo stato corrente.
+2. Sospendere temporaneamente le scansioni e creare un nuovo backup della punta operativa e dei dati browser. Confrontare main corrente con la base del branch. Conservare separatamente i JSON precedenti e il replay LEGACY. Seguire la procedura di avvio singolo in COLLAUDO.md. Non ripristinare file vecchi sopra lo stato corrente.
 3. Provare la migrazione in copia, completare i controlli in ROADMAP.md, verificare gli esiti e ottenere l'approvazione esplicita. Solo allora integrare il codice. Le pianificazioni richiedono ENABLE_SCANS=1. Non configurare NTFY_TOPIC durante le prove senza notifiche.
 4. Dopo l'attivazione approvata osservare l'esecuzione di ogni finestra, gli errori, il watchdog e il confronto tra l'artefatto filtrato e la dashboard. Verificare l'installazione su Android. Attivare le consegne solo dopo verifica delle code e autorizzazione.
 

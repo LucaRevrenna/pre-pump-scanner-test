@@ -1,6 +1,11 @@
 name: Scanner automatico
 on:
   workflow_dispatch:
+    inputs:
+      start_zero:
+        description: "Avvia Giorno Zero una sola volta dopo autorizzazione"
+        type: boolean
+        default: false
   schedule:
     - cron: '7 6,7,21,22 * * 1-5'
     - cron: '30 14,15 * * 1-5'
@@ -31,11 +36,20 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - run: python -m unittest discover
+      - run: python dayzero.py verify
+      - if: github.event_name == 'workflow_dispatch' && inputs.start_zero
+        run: |
+          python dayzero.py start
+          git config user.name scanner-bot
+          git config user.email scanner@users.noreply.github.com
+          git add docs/data.json archive/v5/origin.json archive/v5/state.json
+          git commit -m 'Avvio esperimento 5.0'
+          git push origin HEAD:main
       - uses: actions/cache@v4
         with:
           path: .cache5
-          key: market-v5-${{ github.run_id }}
-          restore-keys: market-v5-
+          key: market-v5-zero01-${{ github.run_id }}
+          restore-keys: market-v5-zero01-
       - name: Orario evento
         env:
           GH_TOKEN: ${{ github.token }}

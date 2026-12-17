@@ -69,6 +69,15 @@ def save(path, obj):
             return
         old = json.loads(prev)
         if path.name == "data.json":
+            exp = old.get("experiment")
+            if exp and (
+                not exp["started"]
+                or any(
+                    obj.get("experiment", {}).get(k) != exp[k]
+                    for k in ("id", "started")
+                )
+            ):
+                raise ValueError("Origine operativa protetta")
             if [
                 (r["symbol"], r.get("proposed"), r.get("price"))
                 for r in obj["history"][: len(old["history"])]
@@ -97,7 +106,7 @@ def public(obj):
             k: public(v)
             for k, v in obj.items()
             if not re.search(
-                "token|secret|password|credential|topic|cookie|authorization|notification_guard|outbox|api[_-]?key|private[_-]?key|sec_user_agent|webhook|manual42|optimization43log",
+                "token|secret|password|credential|topic|cookie|authorization|notification_guard|outbox|api[_-]?key|private[_-]?key|sec_user_agent|webhook|manual42|optimization43log|manual5-zero01|optimization5-zero01",
                 k,
                 re.I,
             )

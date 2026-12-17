@@ -47,6 +47,14 @@ def update_missed(data, parts, now):
             s = r["symbol"]
             key = s + "|" + r["date"]
             start = r["start"]
+            if "experiment" in data:
+                from dayzero import after
+                from market import calendar
+
+                if not r.get("exchange_code") or not after(
+                    data, calendar(r["exchange_code"]).session_close(start)
+                ):
+                    continue
             end = r["date"]
             if key in archive:
                 continue

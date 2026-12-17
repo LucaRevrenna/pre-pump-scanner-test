@@ -22,3 +22,7 @@ Usare i comandi in README.md in una copia isolata. `python -m unittest discover`
 ## Verifica preinstallazione
 
 [Prove mirate](reports/preinstall.md). Eseguire python -m unittest discover, python browser_check.py e, per la sola crescita, python -c "from scale_check import growth; growth()". I test di test_ready.py non inviano messaggi e non richiedono Yahoo. Il backup 4.3.3 è stato clonato in una cartella temporanea e confrontato tramite SHA-256.
+
+## Giorno Zero
+
+Eseguire `python dayzero.py verify`, `python -m unittest discover` e `python browser_check.py`. I test in test_dayzero.py lavorano in cartelle temporanee, controllano anche il calendario, la ripetizione del dispatch, le impronte LEGACY se il commit è disponibile e la prima selezione con osservazioni simulate. Il workflow di verifica scarica la cronologia completa. Chromium prova lo stato in attesa e poi una copia sintetica avviata. Per i risultati del campione finanziario vedere [GIORNO_ZERO.md](GIORNO_ZERO.md).

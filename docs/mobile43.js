@@ -24,7 +24,7 @@ function optimization43() {
     version: "5.0",
     data,
     manual: allBooks43().manual,
-    localOptimizationNotes: get("optimization43log", []),
+    localOptimizationNotes: get("optimization5-zero01", []),
     request:
       "Verifica qualità, copertura, falsi segnali, rendimenti e portafogli. Distingui dati mancanti e risultati osservati. Proponi modifiche con validazione cronologica fuori campione.",
   };
@@ -132,13 +132,13 @@ function renderOpportunities(p) {
 function allBooks43() {
   return {
     automatic: data.paper,
-    manual: get("manual42", { cash: 20000, open: {}, closed: [] }),
+    manual: get("manual5-zero01", { cash: 20000, open: {}, closed: [] }),
   };
 }
 function saveOptimization43() {
   const el = document.getElementById("optNote43");
   if (!el.value.trim()) return;
-  const entries = get("optimization43log", []);
+  const entries = get("optimization5-zero01", []);
   entries.push({
     time: new Date().toISOString(),
     version: "5.0",
@@ -146,7 +146,7 @@ function saveOptimization43() {
     config: data.paper?.config,
     validation: data.validation,
   });
-  localStorage.setItem("optimization43log", JSON.stringify(entries));
+  localStorage.setItem("optimization5-zero01", JSON.stringify(entries));
   show(page);
 }
 function renderSharing(p) {
@@ -163,7 +163,7 @@ function renderSharing(p) {
         '</div><button data-click="exportPortfolios">Esporta JSON</button>';
   }
   if (p === "settings") {
-    const entries = get("optimization43log", []);
+    const entries = get("optimization5-zero01", []);
     main.insertAdjacentHTML(
       "beforeend",
       '<article><h2>Storico ottimizzazioni (locale)</h2><textarea id="optNote43" placeholder="Modifica approvata e motivazione"></textarea><button data-click="saveNote">Registra</button><button data-click="exportNotes">Esporta storico</button><pre style="white-space:pre-wrap">' +

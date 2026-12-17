@@ -45,7 +45,15 @@ def main():
     from storage import archive
 
     checkpoint = Path("archive/v5/broad_progress.json")
-    fingerprint = hashlib.sha256(json.dumps(symbols).encode()).hexdigest()
+    fingerprint = hashlib.sha256(
+        json.dumps(
+            [
+                symbols,
+                data.get("experiment", {}).get("id"),
+                data.get("experiment", {}).get("started"),
+            ]
+        ).encode()
+    ).hexdigest()
     start = 0
     if checkpoint.exists():
         progress = json.loads(checkpoint.read_text())

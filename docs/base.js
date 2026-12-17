@@ -214,7 +214,11 @@ async function load() {
     let r = await fetch("data.json", { cache: "no-store" });
     if (!r.ok) throw Error();
     const fresh = await r.json();
-    if (!Array.isArray(fresh.rows) || !Array.isArray(fresh.history))
+    if (
+      fresh.experiment?.id !== "pre-pump-5.0-zero-01" ||
+      !Array.isArray(fresh.rows) ||
+      !Array.isArray(fresh.history)
+    )
       throw Error();
     data = fresh;
     offline5 = r.headers.get("X-Offline") === "1";

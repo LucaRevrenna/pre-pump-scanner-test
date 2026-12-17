@@ -430,6 +430,7 @@ class Isolated(unittest.TestCase):
         import gzip
 
         old = json.loads((Path(__file__).parent / "docs/data.json").read_text())
+        old.pop("experiment", None)
         p = Path("docs/data.json")
         p.write_text(json.dumps(old))
         before = json.loads(p.read_text())

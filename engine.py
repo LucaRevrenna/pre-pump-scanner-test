@@ -114,6 +114,7 @@ def analyze(symbol, rv=3, change=12):
         if aggregate and np.isfinite(vec).all():
             events.append(
                 dict(
+                    origin="financial-v5",
                     quality_version=VERSION,
                     symbol=symbol,
                     date=str(d.index[i].date()),

@@ -68,7 +68,11 @@ def due(now, data):
     )
     # Never infer historical proposals. Recover with ONE current scan.
     anchor = status.get("last_complete") if status.get("incomplete_broad") else valid
-    anchor = anchor or status.get("recovery_since")
+    anchor = (
+        anchor
+        or status.get("recovery_since")
+        or data.get("experiment", {}).get("started")
+    )
     since = datetime.fromisoformat(anchor) if anchor else now - timedelta(hours=24)
     return [w for w in windows(now, since) if since < w <= now]
 
@@ -121,6 +125,12 @@ def main():
     if "postmarket_verify" in jobs and not us.is_session(ny.date()):
         jobs = []
     data = json.loads(PATH.read_text())
+    import dayzero
+
+    if dayzero.LOCK.exists() or "experiment" in data:
+        dayzero.require(
+            dayzero.verify()["experiment"]["started"], "Giorno Zero in attesa"
+        )
     slots = due(now, data)
     if cron.startswith("37 ") and not slots:
 
@@ -216,7 +226,11 @@ def main():
     )
     q = Path("docs/quarantine433.json")
     data["quarantine"] = json.loads(q.read_text()) if q.exists() else {}
+    if "experiment" in data:
+        dayzero.tick(data, datetime.now(timezone.utc))
     save(PATH, data)
+    if "experiment" in data:
+        dayzero.seal()
 
 
 if __name__ == "__main__":

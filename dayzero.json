@@ -1,0 +1,16 @@
+{
+  "id": "pre-pump-5.0-zero-01",
+  "label": "LEGACY — PRE 5.0 — DATI SPERIMENTALI NON VALIDATI",
+  "commit": "755ae7037269e52bf6efa1f22b4922b7fd6e6e88",
+  "sha256": {
+    "docs/candidates.json": "de1ca95d2eac44fc3c232e9d455291c998c8edb1d6ef4fc8bdcfade9dd573215",
+    "docs/data.json": "eb66972e4fb0a460d0d5afa20b6ced80299a5b349ed66764d9002ee544cf1466",
+    "docs/events42.json": "3b52d24b95b45f2afc1f57cfe2aedf3affbc4a481908ea22398fd5268b4ed523",
+    "docs/manifest.json": "b996682749042a51ed6ff9684f7097679a6673999e3d655ead117cfabaaa4119",
+    "docs/optimizations.json": "a4ccccb091e029770c106a08c1d78c2113b1b76f53e26383536daa0ff72ea87d",
+    "docs/quarantine433.json": "fcbdfe9c13297f7eea2abb39e627addf3004ce1d163aac82a51e7fc03bc986ac",
+    "docs/universe.json": "ff052415cd440cc863d8efb4c80745845b3dee80661866167d75aa18ec454eea",
+    "docs/validation42.json": "270d8ed3c9bd77dd51969fd81ec62ad6fa4b60ca2f58fa666b4a876c03d5490d",
+    "config42.json": "35e9f557fdde3403b256365f1262a1775fa020d9a973a8faa167f051e6824e99"
+  }
+}

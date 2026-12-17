@@ -30,6 +30,11 @@ def main():
         if (src / "archive").exists():
             shutil.copytree(src / "archive", "archive")
         shutil.copy(src / "config42.json", ".")
+        import dayzero, datetime as dt
+
+        if not dayzero.ORIGIN.exists():
+            shutil.copy(src / "dayzero.json", ".")
+            dayzero.activate(dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=7))
         from storage import save
 
         save("docs/universe.json", dict(symbols=os.environ["SYMBOLS"].split(",")))

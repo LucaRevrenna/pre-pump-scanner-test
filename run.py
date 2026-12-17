@@ -81,6 +81,9 @@ def main():
             )
         save(p, old)
         return
+    from dayzero import after
+
+    rows = [r for r in rows if after(old, r.get("quote_time"))]
     alerts = []
 
     for r in rows:
@@ -96,6 +99,8 @@ def main():
                 observed = yf.observation(r["symbol"], now)
             except ValueError as exc:
                 errors.append(f"{r['symbol']}: {exc}")
+                continue
+            if not after(old, observed.get("signal_observed")):
                 continue
             h = {
                 **r,
