@@ -1,0 +1,13 @@
+name: Verifica freschezza
+on:
+  schedule:
+    - cron: '50 9,17,23 * * 1-5'
+permissions:
+  contents: read
+jobs:
+  health:
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_WATCHDOG == '1' && vars.ENABLE_SCANS == '1'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python recovery.py

@@ -1,0 +1,28 @@
+# Collaudo eseguito il 17 dicembre 2026
+
+## Riproduzione
+
+Usare i comandi in README.md in una copia isolata. `python -m unittest discover` include 29 test preesistenti e 42 aggiuntivi. `python browser_check.py` costruisce l'artefatto locale in una directory temporanea, avvia un server locale e usa Chromium. `python live_check.py` e `python live_check.py --wide` sono facoltativi e usano Yahoo in lettura. Non eseguono deliver.py o il workflow. Servono rete e tempo di mercato adeguato. Con tutte le borse chiuse l'asserzione sulle barre intraday può fallire. Queste prove utilizzano copie temporanee, azzerano la quarantena solo nella copia e limitano l'universo. I risultati cambiano con l'orario.
+
+## Evidenze
+
+- Backup Git verificato. Configurazione e otto JSON in docs identici byte per byte alla base. I dati reali del dispositivo non sono disponibili.
+- Python 3.12.14, pandas 2.3.3, yfinance 1.8.0. Installazione pulita da requirements.txt riuscita e pip check senza incompatibilità. NumPy e calendari emettono avvisi di deprecazione. I 71 test sono passati localmente. Sono inclusi errori simulati 401, 403, 429, 503 e timeout, attesa progressiva, 145 errori su 145, strumenti esclusi, cache, quarantena, cambi e pence, sedute, replay incrementale, ritardi e timezone, recupero barre, migrazione, configurazione, costi, target, gap, trailing, minuti, test statistici, antispam, scadenze e blocco invii.
+- [Prima CI GitHub](https://github.com/LucaRevrenna/pre-pump-scanner-test/actions/runs/50113774929) riuscita su 48750aa con 59 test, generazione .site e Chromium. Per il risultato della punta consultare i controlli della PR.
+- Chromium locale a 1280×844 e 390×844, verifica delle cinque sezioni principali, nessun overflow orizzontale nelle viste provate, selezione dei temi, filtro 60, download dei 12 portafogli, condivisione nativa simulata, acquisto e vendita manuali fittizi, redazione, registrazione del service worker e riavvio offline. Nessun dispositivo Android fisico, nessuna trasmissione a ChatGPT.
+- Yahoo in lettura. Prima verifica con AAPL, MSFT, NVDA, ENI.MI, VOD.L, 0700.HK, 7203.T, BHP.AX, HMD.AX, HAVI.OL, SSL.MI e RNTZ. Per ciascuno metadati e serie 1d/5m non vuote. L'analisi di qualità nel campione a 12 ha accettato 10 titoli. Aggiunti SAP.DE, OR.PA, RY.TO, ASML.AS, NESN.SW, 9984.T, PLS.AX, 1211.HK, AZN.L, GME, AMC e LUNR.
+- Primo test ampliato con 19/24 approfondite. Il codice EBS di NESN.SW richiedeva il calendario XSWX. Un test successivo ha mostrato una contesa SQLite di yfinance. Ripetendo in sequenza il download generale ha ricevuto serie per 24/24. Un controllo successivo del filtro generale ha segnalato una seduta mancante per 9984.T. Analisi approfondite valide 20/24. 0700.HK, 7203.T, 9984.T e 1211.HK senza Close il 17 dicembre anche nelle interrogazioni a 1 mese, 3 mesi e 15 anni. Intraday 17/20 con tre esclusioni per barra sospetta o mercato chiuso (BHP.AX, HMD.AX, PLS.AX). Doppia elaborazione portafogli senza errori riportati, seguita da monitor, radar e calendario. Il radar fuori finestra non dimostra l'esecuzione di una vera operazione after-hours.
+- Brier Skill Score delle analogie sul +20% entro 90 sedute nel campione ampliato, rispetto alla frequenza di training. Finestre con inizio 17/05/2024, 17/01/2025 e 19/09/2025, rispettivamente +0,02437, +0,02747 e −0,00620. Segno non stabile. Queste finestre riguardano il pool storico esteso nel collaudo, non 24 previsioni future.
+- La ripetizione del test live su cbe0667 ha confermato 24 serie, 20 approfondite e 17 aggiornamenti intraday. La modifica successiva riguarda solo il collaudo browser e i documenti. La [CI della PR](https://github.com/LucaRevrenna/pre-pump-scanner-test/actions/runs/50115821995) ha superato i controlli. Per evitare download lenti nella CI parallela si preferisce il browser installato sul runner. Il backup è stato anche clonato in una cartella temporanea e verificato sui nove JSON. Nessuna prova di un intero universo da 14.513 simboli o di una settimana di automazione. Nessuna notifica reale, nessun deploy. I test su dati fittizi non certificano la puntualità dei prezzi.
+
+## Riesame successivo alla base 9c818aa
+
+94 test locali con python -m unittest discover. python browser_check.py usa profili Chromium persistenti in cartella temporanea. python scale_check.py verifica persistenza e universo offline. Le prove facoltative python history_check.py, python live_check.py --wide e python universe_check.py interrogano Yahoo in lettura. Eseguirle separatamente rispettando i limiti. L'ultima scrive nella directory temporanea indicata a console. Non versionare risposte grezze. [Risultati e limiti](reports/audit.md) e [matrice delle prove](reports/review.md).
+
+## Verifica preinstallazione
+
+[Prove mirate](reports/preinstall.md). Eseguire python -m unittest discover, python browser_check.py e, per la sola crescita, python -c "from scale_check import growth; growth()". I test di test_ready.py non inviano messaggi e non richiedono Yahoo. Il backup 4.3.3 è stato clonato in una cartella temporanea e confrontato tramite SHA-256.
+
+## Giorno Zero
+
+Eseguire `python dayzero.py verify`, `python -m unittest discover` e `python browser_check.py`. I test in test_dayzero.py lavorano in cartelle temporanee, controllano anche il calendario, la ripetizione del dispatch, le impronte LEGACY se il commit è disponibile e la prima selezione con osservazioni simulate. Il workflow di verifica scarica la cronologia completa. Chromium prova lo stato in attesa e poi una copia sintetica avviata. Per i risultati del campione finanziario vedere [GIORNO_ZERO.md](GIORNO_ZERO.md).
