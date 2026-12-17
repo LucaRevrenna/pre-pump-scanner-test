@@ -17,6 +17,19 @@ def run():
     with tempfile.TemporaryDirectory() as root, chdir(root):
         shutil.copytree(src / "docs", "docs")
         publish_tree()
+        root_site = Path(".site")
+        baseline = json.loads((root_site / "data.json").read_text())
+        baseline.update(
+            secondary=["SECOND1", "SECOND2"],
+            rejected={"t": [{"symbol": "SIM", "reasons": ["soglia"]}]},
+            optimization_history=[
+                {"snapshot": {"release": "4.3.3"}},
+                {"snapshot": {"release": "5.0"}},
+            ],
+            validation={"walk_forward": [{"test": 42}]},
+        )
+        (root_site / "data.json").write_text(json.dumps(baseline))
+        (root_site / "weekly-report.json").write_text('{"report":"test"}')
         server = ThreadingHTTPServer(
             ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=".site")
         )
@@ -24,13 +37,11 @@ def run():
         url = f"http://127.0.0.1:{server.server_port}/"
         try:
             with sync_playwright() as pw:
-                browser = pw.chromium.launch(
-                    executable_path=(
-                        shutil.which("google-chrome") or shutil.which("chromium")
-                    )
-                )
                 for width in [1280, 390]:
-                    ctx = browser.new_context(
+                    ctx = pw.chromium.launch_persistent_context(
+                        str(Path(root) / str(width)),
+                        executable_path=shutil.which("google-chrome")
+                        or shutil.which("chromium"),
                         viewport={"width": width, "height": 844},
                         is_mobile=width < 600,
                         has_touch=width < 600,
@@ -50,8 +61,14 @@ def run():
                     page.goto(url)
                     page.wait_for_selector(".health5")
                     page.evaluate("navigator.serviceWorker.ready")
+                    cdp = ctx.new_cdp_session(page)
+                    assert not cdp.send("Page.getInstallabilityErrors")[
+                        "installabilityErrors"
+                    ]
                     page.reload()
                     page.wait_for_selector(".health5")
+                    assert "SECOND1, SECOND2" in page.locator(".health5").inner_text()
+                    print("ms", width, page.evaluate("performance.now()"))
                     for tab in ["history", "paper", "fav", "settings", "scan"]:
                         page.evaluate("(tab)=>show(tab)", tab)
                         assert page.evaluate(
@@ -64,22 +81,94 @@ def run():
                         len(payload["books"]["automatic"]["books"]) == 11
                         and "manual" in payload["books"]
                     )
+                    assert payload["data"] == baseline
+                    assert payload["rejected"] == baseline["rejected"]
+                    assert payload["validation"] == baseline["validation"]
+                    assert payload["optimizations"] == baseline["optimization_history"]
+                    assert payload["books"]["automatic"] == baseline["paper"]
+                    assert len(payload["trades"]) == sum(
+                        len(b["open"]) + len(b["closed"])
+                        for b in baseline["paper"]["books"].values()
+                    )
+                    for signal, row in zip(
+                        payload["signals"], baseline["history"], strict=True
+                    ):
+                        assert signal["original"] == (
+                            row.get("original_analysis")
+                            or {k: v for k, v in row.items() if k != "current_analysis"}
+                        )
+                        assert signal["current"] == row.get("current_analysis")
+                    assert payload["thresholds"]["min_score"] == 60
+                    assert payload["experimental"]
+                    page.evaluate(
+                        """()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.copied=t}});window.open=(...args)=>window.opened=args}"""
+                    )
+                    page.get_by_text("Copia prompt breve", exact=True).click()
+                    assert "PRE-PUMP" in page.evaluate("window.copied")
+                    page.get_by_text(
+                        "Apri ChatGPT in una nuova scheda", exact=True
+                    ).click()
+                    assert page.evaluate("window.opened") == [
+                        "https://chatgpt.com/",
+                        "_blank",
+                        "noopener,noreferrer",
+                    ]
+                    with page.expect_download() as ev2:
+                        page.get_by_text("Report settimanale", exact=True).click()
+                    assert json.loads(ev2.value.path().read_text()) == {
+                        "report": "test"
+                    }
+                    for tab, name, expected in [
+                        ("history", "storico", baseline["history"]),
+                        ("paper", "portafogli", payload["books"]),
+                    ]:
+                        page.evaluate("tab=>show(tab)", tab)
+                        with page.expect_download() as download:
+                            page.get_by_text("Scarica " + name, exact=True).last.click()
+                        assert json.loads(download.value.path().read_text()) == expected
+                    page.evaluate(
+                        "window.originalDownload=download5;download5=file=>window.lastFile=file;void 0"
+                    )
+                    for name, expected in baseline["paper"]["books"].items():
+                        page.get_by_text("Scarica " + name, exact=True).last.evaluate(
+                            "b=>b.click()"
+                        )
+                        assert (
+                            json.loads(page.evaluate("window.lastFile.text()"))
+                            == expected
+                        ), name
+                    page.evaluate("show('history')")
+                    row = baseline["history"][0]
+                    page.get_by_text(
+                        "Scarica " + row["symbol"], exact=True
+                    ).first.evaluate("b=>b.click()")
+                    assert json.loads(page.evaluate("window.lastFile.text()")) == row
+                    page.evaluate("download5=window.originalDownload;void 0")
                     assert "notification_guard" not in ev.value.path().read_text()
                     page.evaluate(
-                        """() => {data.rows=data.history.map(x=>({...x,qualified:true,classification_verified:true,rvol:4,score:62,identity_version:2}));show('scan')}"""
+                        """() => {data.rows=data.history.map(x=>({...x,isin:"US0378331005",qualified:true,classification_verified:true,rvol:4,score:62,identity_version:2}));show('scan')}"""
                     )
                     assert page.evaluate(
                         "document.getElementById('main').textContent.includes('RNTZ')"
                     )
+                    assert page.locator(
+                        'a[href^="https://www.tradingview.com/"]'
+                    ).count()
+                    page.locator("[data-isin]").first.evaluate("b=>b.click()")
+                    assert page.evaluate("window.copied") == "US0378331005"
                     page.evaluate("show('settings')")
                     assert page.locator("#sc").input_value() == "60"
                     page.evaluate("Object.keys(themes).forEach(theme)")
                     page.evaluate("""() => {
-                      data.rows=[{...data.history[0],symbol:'SIM',classification_verified:true,currency:'EUR',price:10,quote_time:new Date().toISOString(),latest:null,quote:null,stale:false}];
+                      data.rows=[{...data.history[0],symbol:'SIM',classification_verified:true,currency:'EUR',price:10,quote_time:new Date(Date.now()-2*86400000).toISOString(),latest:null,quote:null,stale:false}];
                       show('paper');manualBuy42();
                       if(!get('manual42',{}).open.SIM)throw Error('Acquisto manuale');
-                      data.price_registry={SIM:data.rows[0]};data.rows=[];manualSell42('SIM');
-                      if(get('manual42',{}).closed.length!==1)throw Error('Vendita manuale');
+                      data.price_registry={SIM:{...data.rows[0],price:12,quote_time:new Date().toISOString()}};data.rows=[];manualSell42('SIM');
+                      if(!(get('manual42',{}).closed[0].profit>0))throw Error('Profitto');
+                      data.rows=[{...data.price_registry.SIM,quote_time:new Date(Date.now()-86400000).toISOString()}];data.price_registry={};show('paper');manualBuy42();
+                      data.rows[0].price=7;data.rows[0].quote_time=new Date().toISOString();manualSell42('SIM');
+                      if(!(get('manual42',{}).closed[1].profit<0))throw Error('Perdita');
+                      if(get('manual42',{}).closed.length!==2)throw Error('Vendita manuale');
                       navigator.canShare=()=>true;navigator.share=async x=>window.testShared=x.files[0].name;
                       return sendFile5(file5({secret:'redact'},'simulazione'))
                     }""")
@@ -90,6 +179,15 @@ def run():
                         )
                         == "{}"
                     )
+                    worker = root_site / "sw.js"
+                    oldtime = worker.stat().st_mtime
+                    worker.write_text(worker.read_text() + f"\n// revision {width}\n")
+                    os.utime(worker, (oldtime + 2, oldtime + 2))
+                    with page.expect_navigation(wait_until="domcontentloaded"):
+                        page.evaluate(
+                            "navigator.serviceWorker.ready.then(r=>{r.update()})"
+                        )
+                    page.wait_for_selector(".health5")
                     ctx.set_offline(True)
                     page.reload()
                     page.wait_for_selector(".health5")
@@ -97,7 +195,7 @@ def run():
                     assert not errors, errors
                     print("OK", width)
                     ctx.close()
-                browser.close()
+
         finally:
             server.shutdown()
             server.server_close()

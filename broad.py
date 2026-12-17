@@ -1,7 +1,7 @@
 from storage import save
 import json, os, datetime, time
 from pathlib import Path
-import yfinance as yf
+from storage import atomic
 import hashlib, market
 from engine import features, DEFAULT
 from quality421 import checked, surge
@@ -21,6 +21,12 @@ def main():
     from hygiene433 import eligible, record_errors
 
     symbols = eligible(symbols)
+    from cohorts import observe
+
+    data_path = Path("docs/data.json")
+    data = json.loads(data_path.read_text()) if data_path.exists() else {}
+    cohorts = data.get("cohorts", {})
+    tracking = {s for b in cohorts.values() for s, x in b.items() if "hit" not in x}
     rows = []
     errors = []
     count = 0
@@ -39,9 +45,12 @@ def main():
         progress = json.loads(checkpoint.read_text())
         if (
             progress["fingerprint"] == fingerprint
-            and time.time() - progress["time"] < 7200
+            and 0 <= time.time() - progress["time"] < 7200
         ):
             start = progress["offset"]
+            for t, group in progress.get("cohorts", {}).items():
+                if t in cohorts:
+                    cohorts[t].update(group)
             rows, errors, covered, surges = [
                 progress[k] for k in ("rows", "errors", "covered", "surges")
             ]
@@ -49,19 +58,8 @@ def main():
     for i in range(start, len(symbols), 60):
         batch = symbols[i : i + 60]
         try:
-            d = market.request(
-                "batch",
-                lambda: yf.download(
-                    batch,
-                    period="3mo",
-                    auto_adjust=False,
-                    actions=True,
-                    group_by="ticker",
-                    threads=False,
-                    progress=False,
-                    timeout=15,
-                ),
-            )
+            before = count
+            d = market.batch_history(batch)
             for s in batch:
                 try:
                     bars, bad = checked(
@@ -69,6 +67,17 @@ def main():
                             subset=["Close", "Volume"]
                         )
                     )
+                    if s in tracking:
+                        try:
+                            observe(
+                                cohorts,
+                                s,
+                                bars,
+                                bad,
+                                datetime.datetime.now(datetime.timezone.utc),
+                            )
+                        except (ValueError, KeyError, IndexError) as exc:
+                            errors.append(f"Coorti {s}: {type(exc).__name__}")
                     f = features(bars)
                     a = f.iloc[-1]
                     count += 1
@@ -103,20 +112,34 @@ def main():
                         )
                 except Exception as e:
                     errors.append(f"{s}: {type(e).__name__}: {e}")
+            if count == before and len(batch) >= 10:
+                raise ValueError("Lotto privo di dati utilizzabili")
         except Exception as e:
-            errors.append(str(e))
-        save(
+            raise RuntimeError(f"Shard interrotto a {i}") from e
+        atomic(
             checkpoint,
-            dict(
-                fingerprint=fingerprint,
-                time=time.time(),
-                offset=i + len(batch),
-                rows=rows,
-                errors=errors,
-                covered=covered,
-                surges=surges,
-            ),
+            json.dumps(
+                dict(
+                    cohorts={
+                        t: b
+                        for t, b in cohorts.items()
+                        if any(s in tracking for s in b)
+                    },
+                    fingerprint=fingerprint,
+                    time=time.time(),
+                    offset=i + len(batch),
+                    rows=rows,
+                    errors=errors,
+                    covered=covered,
+                    surges=surges,
+                ),
+                allow_nan=False,
+            ).encode(),
         )
+        if (i // 60 + 1) % 10 == 0:
+            from recovery import checkpoint as persist
+
+            persist(checkpoint)
         time.sleep(2)
     old = json.loads(p.read_text()) if p.exists() else {}
     parts = old.get("parts", {})
@@ -144,6 +167,8 @@ def main():
         },
     )
 
+    if cohorts:
+        save(data_path, data)
     record_errors(errors, covered)
     checkpoint.unlink(missing_ok=True)
 

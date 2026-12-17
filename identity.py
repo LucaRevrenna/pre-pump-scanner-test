@@ -35,10 +35,51 @@ EXCHANGES = {
 }
 
 
+SUFFIX = {
+    "MIL": "MI",
+    "GER": "DE",
+    "PAR": "PA",
+    "HKG": "HK",
+    "ASX": "AX",
+    "TOR": "TO",
+    "VAN": "V",
+    "JPX": "T",
+    "STO": "ST",
+    "OSL": "OL",
+    "EBS": "SW",
+    "SWX": "SW",
+    "LSE": "L",
+    "AMS": "AS",
+    "MCE": "MC",
+}
+
+
+@lru_cache(maxsize=2)
+def lifecycle(path, revision):
+    return json.loads(path.read_text()).get("lifecycle", {})
+
+
+def venue(symbol, exchange):
+    suffix = SUFFIX.get(exchange)
+    if (
+        suffix
+        and not symbol.endswith("." + suffix)
+        or "." in symbol
+        and not suffix
+        and exchange in EXCHANGES
+    ):
+        raise ValueError("NON VERIFICATO: mercato incoerente")
+
+
 def identify(symbol):
     symbol = normalize(symbol)
     if not re.fullmatch(r"[A-Z0-9][A-Z0-9.-]{0,20}", symbol) or excluded(symbol):
         raise ValueError("ESCLUSO: suffisso strumento")
+    u = Path("docs/universe.json")
+    if u.exists():
+        event = lifecycle(u.resolve(), u.stat().st_mtime_ns).get(symbol, {})
+        if event.get("status", "attivo") != "attivo":
+            raise ValueError("ESCLUSO: " + event["status"])
     path = Path(".cache5") / (hashlib.sha256(symbol.encode()).hexdigest() + ".meta")
     if path.exists() and time.time() - path.stat().st_mtime < 86400:
         try:
@@ -48,6 +89,7 @@ def identify(symbol):
                 and cached.get("symbol_key") == symbol
                 and cached.get("identity_version") == 2
             ):
+                venue(symbol, cached["exchange_code"])
                 return cached
         except (ValueError, TypeError):
             pass
@@ -91,6 +133,7 @@ def identify(symbol):
         and symbol[-1] in "UWRP"
     ):
         raise ValueError("NON VERIFICATO: suffisso strumento ambiguo")
+    venue(symbol, exchange)
     tv = EXCHANGES.get(exchange)
     # Only use a direct chart for simple US symbols; elsewhere use symbol search.
     tv_symbol = (
@@ -127,7 +170,7 @@ def enrich_isin(row):
     if row.get("isin"):
         return
     try:
-        code = yf.yf.Ticker(row["symbol"]).get_isin()
+        code = yf.Ticker(row["symbol"]).get_isin()
         if valid_isin(code):
             row["isin"] = code
     except Exception:

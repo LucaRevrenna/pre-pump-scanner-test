@@ -34,7 +34,8 @@ def refresh():
         except Exception as e:
             errors.append(str(e))
     # Yahoo screener pagination: international small and micro caps, best effort.
-    import yfinance as yf
+    import market
+    from yfinance import EquityQuery
 
     for region in [
         "ca",
@@ -52,16 +53,16 @@ def refresh():
         "es",
     ]:
         try:
-            q = yf.EquityQuery(
+            q = EquityQuery(
                 "and",
                 [
-                    yf.EquityQuery("eq", ["region", region]),
-                    yf.EquityQuery("lt", ["intradaymarketcap", 300000000]),
-                    yf.EquityQuery("gt", ["intradaymarketcap", 1000000]),
+                    EquityQuery("eq", ["region", region]),
+                    EquityQuery("lt", ["intradaymarketcap", 300000000]),
+                    EquityQuery("gt", ["intradaymarketcap", 1000000]),
                 ],
             )
             for offset in range(0, 2000, 250):
-                result = yf.screen(
+                result = market.screen(
                     q,
                     offset=offset,
                     size=250,

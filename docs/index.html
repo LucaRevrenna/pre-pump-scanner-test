@@ -160,7 +160,7 @@
         )
         .join(
           "",
-        )}<h3>Notizie ultimi 7 giorni</h3><p>${esc(r.news?.status === "available" ? "Titoli associati da Yahoo, da verificare" : r.news?.status === "empty" ? "Nessuna notizia recente trovata" : "Fonte non disponibile o non consultata")}</p>${(r.news?.items || []).map((i) => `<p><b>${esc(i.label)}</b> · ${esc(i.title)}<br><small>${esc(i.source)} · ${esc(i.date)}</small> ${i.url && i.url.startsWith("https://") ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">Fonte</a>` : ""}</p>`).join("")}<small>Classificazione automatica per parole chiave inglesi, non conferma di eventi o rumors.</small><p>Eventi storici: ${esc(r.n)}. Frequenze entro ${r.horizon || 20} sedute dall'apertura successiva:</p>${Object.entries(
+        )}<h3>Notizie ultimi 7 giorni</h3><p>${esc(r.news?.status === "available" ? "Titoli associati da Yahoo, da verificare" : r.news?.status === "empty" ? "Nessuna notizia recente trovata" : "Fonte non disponibile o non consultata")}</p>${(r.news?.items || []).map((i) => `<p><b>${esc(i.label)}</b> · ${esc(i.title)}<br><small>${esc(i.source)} · ${esc(i.date)}</small> ${i.url && i.url.startsWith("https://") ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">Fonte</a>` : ""}</p>`).join("")}<small>Classificazione euristica in inglese e italiano, non conferma di eventi o rumors.</small><p>Eventi storici: ${esc(r.n)}. Frequenze entro ${esc(r.horizon || 20)} sedute dall'apertura successiva:</p>${Object.entries(
         r.prob || {},
       )
         .map(
@@ -348,11 +348,15 @@
       }
     }
     window.onhashchange = () => show("scan");
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+    if ("serviceWorker" in navigator) {
+      const controlled=!!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener("controllerchange",()=>{if(controlled) location.reload()},{once:true});
+      navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});
+    }
   </script>
-  <script src="extra.js?v=500"></script>
-  <script src="mobile43.js?v=500"></script>
-  <script src="app5.js?v=500"></script>
+  <script src="extra.js?v=501"></script>
+  <script src="mobile43.js?v=501"></script>
+  <script src="app5.js?v=501"></script>
   <script>
     load();
   </script>

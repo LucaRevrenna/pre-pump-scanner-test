@@ -12,3 +12,7 @@ Base 4.3.3, commit 54632d0. Le versioni storiche nei dati e nei testi di collaud
 - Revisione finale con codice svizzero EBS, segnalazione della colonna OHLCV mancante, acquisizione sequenziale, prezzi del manuale separati dalla classifica, test di migrazione e recupero e prove browser aggiuntive.
 
 Le motivazioni, i risultati prima e dopo e i limiti sono in AUDIT_5.md e TESTING.md. Una variazione del campione o della liquidità in euro può cambiare la classifica anche a parità di pesi.
+
+## 5.0 · Riesame preoperativo
+
+Trasporto Yahoo e quarantena, ripresa dei lotti, controlli del workflow, split, sessioni del replay deduplicate, confronto prospettico e notizie IT/EN. Esportazioni, controllo della PWA e test di scala su copie. Pesi e soglie di selezione invariati. [Audit](reports/audit.md).

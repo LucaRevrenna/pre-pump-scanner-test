@@ -240,6 +240,9 @@ function manualBuy42() {
   b.cash -= cost;
   b.open[r.symbol] = {
     qty: q,
+    peak: r.price,
+    trough: r.price,
+    last: r.price,
     cost,
     date: r.date,
     entry: r.price * 1.002,
@@ -254,7 +257,7 @@ function manualSell42(s) {
   let b = get("manual42", {}),
     p = b.open?.[s],
     r = manualQuote5(s);
-  if (!p || !r || !(r.price > 0))
+  if (!p || !r || !(r.price > 0) || Date.parse(r.date) < Date.parse(p.date))
     return alert("Prezzo EUR recente non disponibile");
   let gross = p.qty * r.price * 0.998,
     net = gross - Math.max(2.95, Math.min(19, gross * 0.0019));
@@ -264,6 +267,9 @@ function manualSell42(s) {
     symbol: s,
     net,
     profit: net - p.cost,
+    peak: Math.max(p.peak ?? p.entry / 1.002, r.price),
+    trough: Math.min(p.trough ?? p.entry / 1.002, r.price),
+    last: r.price,
     dateExit: r.date,
     exit: r.price,
     exit_fee: gross - net,

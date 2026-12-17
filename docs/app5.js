@@ -62,7 +62,7 @@ function download5(file) {
 }
 function file5(obj, name) {
   return new File(
-    [safeFile5(obj)],
+    [safeFile5(obj ?? null)],
     "PRE-PUMP-5.0-" +
       name +
       "-" +
@@ -99,7 +99,10 @@ function disclosure5(parent, title, obj) {
   s.textContent = title;
   d.append(s);
   const pre = document.createElement("pre");
-  pre.textContent = safeFile5(obj);
+  d.addEventListener("toggle", () => {
+    if (d.open && !pre.textContent)
+      pre.textContent = safeFile5(obj) ?? "Non disponibile";
+  });
   d.append(pre);
   parent.append(d);
   return d;
@@ -302,6 +305,34 @@ show = function (p) {
               news: 0.8,
               analogues: 0.3,
             },
+            selection: data.selection ?? null,
+            schema: "pre-pump.analysis/5.0",
+            exportedAt: new Date().toISOString(),
+            experimental: true,
+            signals: data.history.map(({ current_analysis, ...original }) => ({
+              original: original.original_analysis ?? original,
+              current: current_analysis ?? null,
+            })),
+            rejected: data.rejected ?? {},
+            opportunities:
+              data.monitor?.missed_archive ?? data.monitor?.missed ?? {},
+            research: data.monitor?.research ?? null,
+            optimizations: data.optimization_history ?? [],
+            diagnostics: {
+              deep: data.deep_status ?? null,
+              intraday: data.intraday_status ?? null,
+              broad: data.broad_status ?? null,
+              coverage: data.coverage ?? null,
+              errors: data.errors ?? [],
+              jobs: data.job_errors ?? [],
+            },
+            costs: {
+              aggregateSpreadSlippagePerSide: 0.002,
+              commission: 0.0019,
+              minEUR: 2.95,
+              maxEUR: 19,
+            },
+            trades: trades5(allBooks43()),
             validation: data.validation || null,
             books: allBooks43(),
           },
@@ -366,4 +397,50 @@ function ruleText5(k) {
         ? "SL " + r.sl + "%"
         : "Uscita a seduta successiva")
   );
+}
+
+function trades5(books) {
+  const trades = [];
+  for (const [strategy, book] of Object.entries({
+    ...books.automatic?.books,
+    manual: books.manual,
+  })) {
+    for (const [symbol, p] of [
+      ...Object.entries(book.open || {}),
+      ...(book.closed || []).map((x) => [x.symbol, x]),
+    ]) {
+      const price =
+        p.exit ??
+        (strategy === "manual" ? manualQuote5(symbol)?.price : p.last);
+      const value = price > 0 ? p.qty * price : null;
+      const net =
+        p.net ??
+        (value === null
+          ? null
+          : value * 0.998 -
+            Math.min(19, Math.max(2.95, value * 0.998 * 0.0019)));
+      trades.push({
+        strategy,
+        symbol,
+        entry: p.entry,
+        exit: p.exit ?? null,
+        quantity: p.qty,
+        cost: p.cost,
+        entryFee: p.entry_fee ?? null,
+        exitFee: p.exit_fee ?? null,
+        peak: p.peak ?? null,
+        trough: p.trough ?? null,
+        postSaleMax: p.post_sale_max ?? null,
+        value,
+        netEUR: net === null ? null : net - p.cost,
+        netPct: net === null ? null : 100 * (net / p.cost - 1),
+        grossEUR:
+          p.gross_profit ??
+          (value === null ? null : value - (p.qty * p.entry) / 1.002),
+        estimated: p.net == null,
+        reliability: p.reliability ?? p.status ?? null,
+      });
+    }
+  }
+  return trades;
 }

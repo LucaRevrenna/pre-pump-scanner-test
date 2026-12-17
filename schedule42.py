@@ -129,7 +129,14 @@ def main():
         "WEEKLY_REPORT": str(int(cron == "5 16,17 * * 0")),
     }
     print("Pianificazione", cron, jobs, flush=True)
+    broad_failed = False
     for job in jobs:
+        if job == "run" and broad_failed:
+            data.setdefault("deep_status", {}).update(
+                incomplete_broad=True, status="fallita", last_attempt=now.isoformat()
+            )
+            save(PATH, data)
+            continue
         if (
             job == "universe"
             and Path("docs/universe.json").exists()
@@ -157,12 +164,16 @@ def main():
             data["broad_status"] = attempt
             if attempt.get("count"):
                 data["next_shard"] = (int(env["SHARD"]) + 1) % 4
+        if job == "broad":
+            broad_failed = bool(
+                result.returncode or not data.get("broad_status", {}).get("count")
+            )
         if result.returncode:
             data.setdefault("job_errors", []).append(
                 dict(job=job, time=now.isoformat(), code=result.returncode)
             )
             if job == "run":
-                data["deep_status"].update(
+                data.setdefault("deep_status", {}).update(
                     status="fallita", last_attempt=now.isoformat()
                 )
         if (

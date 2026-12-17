@@ -66,6 +66,14 @@ def update(
         rule.update((strategies or {}).get(k, {}))
         for s, p in list(b["open"].items()):
             q = quotes.get(s)
+            if (
+                q
+                and q.get("currency")
+                and p.get("currency")
+                and q["currency"] != p["currency"]
+            ):
+                p["status"] = "Quarantena cambio valuta"
+                continue
             if q and (q.get("unsafe") or q.get("gap")):
                 p["reliability"] = "Intervallo incompleto"
             if (
@@ -100,6 +108,7 @@ def update(
             if reason and "incerto" in reason:
                 p["reliability"] = "Ordine intrabar incerto"
             p.update(
+                last_session=q.get("session"),
                 last_fx=q.get("fx"),
                 last=price,
                 last_raw=q.get("raw"),
@@ -165,6 +174,7 @@ def update(
             if (
                 not q
                 or q.get("unsafe")
+                or q.get("gap")
                 or dt.datetime.fromisoformat(q["time"])
                 <= dt.datetime.fromisoformat(h["proposed"])
                 or dt.datetime.fromisoformat(q.get("start", q["time"]))
@@ -210,6 +220,7 @@ def update(
             b["cash"] -= cost
             b["open"][s] = {
                 "isin": h.get("isin"),
+                "name": h.get("name"),
                 "max_sessions": max_sessions,
                 "signal_time": h["proposed"],
                 "entry": price,
@@ -223,6 +234,7 @@ def update(
                 "score": h.get("score"),
                 "rule": dict(rule),
                 "session": q.get("session"),
+                "last_session": q.get("session"),
                 "entry_raw": q.get("raw"),
                 "last_raw": q.get("raw"),
                 "currency": q.get("currency"),
@@ -306,7 +318,14 @@ def main():
             stamp = (
                 (bars.index[-1] + dt.timedelta(minutes=5)).tz_convert("UTC").isoformat()
             )
-            currency = identify(s)["currency"]
+            meta = identify(s)
+            currency = meta["currency"]
+            if any(
+                p.get("isin") and meta.get("isin") and p["isin"] != meta["isin"]
+                for b in state.get("books", {}).values()
+                if (p := b["open"].get(s))
+            ):
+                raise ValueError("ISIN differente")
             scale = 0.01 if currency in ("GBp", "GBX") else 1
             currency = "GBP" if scale == 0.01 else currency
             if currency not in fx:
@@ -346,7 +365,7 @@ def main():
                 "splits": {
                     str(i.date()): float(v)
                     for i, v in daily.get("Stock Splits", {}).items()
-                    if v > 0
+                    if v != 0
                 },
             }
             minutes = None
@@ -420,7 +439,12 @@ def main():
                 )
         except Exception as e:
             streams.pop(s, None)
-            errors.append(s + ": " + type(e).__name__)
+            errors.append(
+                s
+                + ": "
+                + type(e).__name__
+                + (" " + str(e) if type(e) is ValueError else "")
+            )
     from config42 import load
 
     cfg = load()
@@ -428,6 +452,10 @@ def main():
     d["paper"]["config"] = cfg
     d["paper"]["started"] = start
     d["paper"]["errors"] = errors
+    for book in d["paper"]["books"].values():
+        for symbol, pos in book["open"].items():
+            if symbol not in quotes or symbol not in streams:
+                pos["reliability"] = "Quotazione mancante, ultimo valore conservato"
     d["paper"]["updated"] = now
     from sync43 import sync_portfolio_history
     from storage import archive
@@ -525,6 +553,7 @@ def replay(state, streams, signals, now, cfg):
                     "session",
                     "postmarket",
                     "isin",
+                    "name",
                 )
             },
         )
@@ -579,7 +608,7 @@ def replay(state, streams, signals, now, cfg):
             [h for h in ordered if utc(h["proposed"]) < t],
             stamp,
             strategies=settings.get("strategies"),
-            **opts
+            **opts,
         )
         state.setdefault("bar_cursors", {}).update(
             {s: stamp for s, q in quotes.items() if not q.get("unsafe")}
@@ -594,7 +623,21 @@ def persist_ledger(state):
     from storage import atomic
     import gzip, hashlib
 
-    ledger = state.pop("ledger")
+    ledger = state["ledger"].copy()
+    chunks = {}
+    for t, bars in ledger.pop("bars").items():
+        chunks.setdefault(t[:10], {})[t] = [bars, ledger["rules"][t]]
+    ledger.pop("rules")
+    ledger["chunks"] = {}
+    for day, rows in chunks.items():
+        encoded = json.dumps(
+            rows, sort_keys=True, allow_nan=False, separators=(",", ":")
+        ).encode()
+        key = hashlib.sha256(encoded).hexdigest()
+        path = Path("archive/v5/sessions") / (key + ".json.gz")
+        if not path.exists():
+            atomic(path, gzip.compress(encoded, mtime=0))
+        ledger["chunks"][day] = key
     raw = json.dumps(
         ledger, sort_keys=True, allow_nan=False, separators=(",", ":")
     ).encode()
@@ -603,6 +646,7 @@ def persist_ledger(state):
         Path("archive/v5") / ("replay-" + digest + ".json.gz"),
         gzip.compress(raw, mtime=0),
     )
+    del state["ledger"]
     state["ledger_hash"] = digest
 
 
@@ -617,7 +661,21 @@ def load_ledger(state):
         )
         if hashlib.sha256(raw).hexdigest() != state["ledger_hash"]:
             raise ValueError("Checkpoint incoerente")
-        state["ledger"] = json.loads(raw)
+        ledger = json.loads(raw)
+        if "chunks" in ledger:
+            ledger.update(bars={}, rules={})
+            for day, key in ledger.pop("chunks").items():
+                raw = gzip.decompress(
+                    (Path("archive/v5/sessions") / (key + ".json.gz")).read_bytes()
+                )
+                if hashlib.sha256(raw).hexdigest() != key:
+                    raise ValueError("Sessione corrotta")
+                for t, (bars, rule) in json.loads(raw).items():
+                    if t[:10] != day:
+                        raise ValueError("Sessione incoerente")
+                    ledger["bars"][t] = bars
+                    ledger["rules"][t] = rule
+        state["ledger"] = ledger
 
 
 if __name__ == "__main__":

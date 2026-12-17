@@ -105,6 +105,7 @@ def main():
                 "performance": 0,
                 "latest_date": r["date"],
                 "stage": "pre-allerta",
+                "original_analysis": dict(r),
             }
             history.append(h)
             alerts.append((h, "Pre-allerta"))
@@ -209,11 +210,32 @@ def main():
     for a in pending:
         if a["kind"] == "Pre-allerta":
             a["kind"] = "qualificato"
+            a["message"] = a["message"].replace(
+                "Pre-allerta:", "Segnale qualificato:", 1
+            )
     enqueue(old, pending)
     from intelligence import MIN_SCORE
 
     old["thresholds"] = dict(
         min_score=MIN_SCORE, rvol=3, technical=0.5, news=0.8, analogues=0.3
+    )
+    old["selection"] = dict(
+        change_pct=[-5, 12],
+        week_pct=[-20, 25],
+        turnover_min_eur=100000,
+        technical_components=dict(
+            rvol_multiplier=4,
+            rvol_cap=25,
+            change_points=20,
+            change_range=[-2, 8],
+            positive_obv=20,
+            compression_lt=0.8,
+            compression_points=20,
+            rsi_range=[40, 70],
+            rsi_points=15,
+        ),
+        max_proposals=3,
+        requires=["signal", "sufficient", "news_checked", "no_risk"],
     )
     registry = old.setdefault("price_registry", {})
     for row in rows:
@@ -250,6 +272,9 @@ def main():
     validation = Path("docs/validation42.json")
     if validation.exists():
         old["validation"] = json.loads(validation.read_text())
+    from cohorts import freeze
+
+    freeze(old, rows, now)
     old = clean(old)
     archive("scans", dict(time=now, rows=old["rows"], diagnostics=old["deep_status"]))
     archive("signals", old["history"])

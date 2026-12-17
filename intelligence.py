@@ -15,6 +15,24 @@ RUM = r"\b(rumou?rs?|reportedly|speculation|unconfirmed|in talks|could|may)\b"
 
 
 def classify(title):
+    if re.search(
+        r"\b(no evidence of|rules out|denies|smentisce|esclude)\s+(?:a |an )?(?:bankruptcy|default|offering|dilution|fallimento)\b",
+        title,
+        re.I,
+    ):
+        return "neutro"
+    if re.search(
+        r"\b(approval denied|approval withdrawn|cuts guidance|recall|lawsuit|fallimento|diluizione|revoca|respint[oa]|non approvat[oa]|perde il contratto|abbassa le stime)\b",
+        title,
+        re.I,
+    ):
+        return "rischio"
+    if re.search(
+        r"\b(rumor|presunto|possibile|potrebbe|indiscrezioni|in trattativa|seeks approval|pending approval|awaits approval)\b",
+        title,
+        re.I,
+    ):
+        return "indiscrezione"
     if re.search(NEG, title, re.I) or re.search(
         r"\b(fail(?:s|ed)? to|denied|reject(?:s|ed)?|not approved|no approval|does not|senza approvazione)\b",
         title,
@@ -23,7 +41,16 @@ def classify(title):
         return "rischio"
     if re.search(RUM, re.sub(r"May +[0-9]+", "", title), re.I):
         return "indiscrezione"
-    return "catalizzatore possibile" if re.search(POS, title, re.I) else "neutro"
+    return (
+        "catalizzatore possibile"
+        if re.search(
+            POS
+            + r"|\b(approvat[oa]|ottiene contratto|accordo firmato|alza le stime)\b",
+            title,
+            re.I,
+        )
+        else "neutro"
+    )
 
 
 def news(symbol, name=""):
@@ -35,7 +62,11 @@ def news(symbol, name=""):
     seen = set()
     now = dt.datetime.now(dt.timezone.utc)
     for item in raw or []:
+        if not isinstance(item, dict):
+            continue
         c = item.get("content") or item
+        if not isinstance(c, dict):
+            continue
         title = c.get("title", "")
         stamp = c.get("pubDate") or c.get("providerPublishTime")
         provider = c.get("provider") or {}
@@ -44,7 +75,18 @@ def news(symbol, name=""):
             if isinstance(provider, dict)
             else str(provider)
         )
-        link = (c.get("canonicalUrl") or {}).get("url") or c.get("link", "")
+        if not isinstance(title, str):
+            continue
+        canonical = c.get("canonicalUrl")
+        link = (canonical.get("url") if isinstance(canonical, dict) else None) or c.get(
+            "link", ""
+        )
+        try:
+            u = urlparse(link)
+            if u.scheme != "https" or not u.hostname or u.username:
+                link = ""
+        except (ValueError, TypeError, AttributeError):
+            link = ""
         try:
             date = (
                 dt.datetime.fromtimestamp(stamp, dt.timezone.utc)
@@ -54,15 +96,41 @@ def news(symbol, name=""):
             age = (now - date).total_seconds() / 86400
         except Exception:
             continue
-        if not title or not 0 <= age <= 7 or title.casefold() in seen:
+        fingerprint = " ".join(re.findall(r"\w+", title.casefold()))
+        if not fingerprint or not 0 <= age <= 7 or fingerprint in seen:
             continue
-        seen.add(title.casefold())
+        seen.add(fingerprint)
         label = classify(title)
-        company = name.split()[0] if name else ""
+        ticker = symbol.split(".")[0]
+        words = [
+            w
+            for w in re.findall(r"\w+", name.casefold())
+            if w
+            not in {
+                "inc",
+                "plc",
+                "corp",
+                "ltd",
+                "the",
+                "corporation",
+                "limited",
+                "sa",
+                "spa",
+                "group",
+                "holdings",
+                "co",
+            }
+        ]
+        issuer = " ".join(words[:2])
         related = bool(
-            re.search(r"\b" + re.escape(symbol.split(".")[0]) + r"\b", title, re.I)
-            or len(company) > 2
-            and company.casefold() in title.casefold()
+            re.search(
+                r"(?:\$|(?:NYSE|NASDAQ|MIL):\s*)" + re.escape(ticker) + r"\b", title
+            )
+            or len(ticker) >= 3
+            and ticker not in {"ALL", "FOR", "ARE", "NOW", "CEO", "NEW"}
+            and re.search(r"\b" + re.escape(ticker) + r"\b", title)
+            or len(issuer) >= 4
+            and re.search(r"\b" + re.escape(issuer) + r"\b", fingerprint)
         )
         if not related:
             label = "pertinenza non confermata"

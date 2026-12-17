@@ -123,6 +123,7 @@ def main():
                             date=stamp,
                             rank=rv * (1 + max(change, 0) / 10),
                             urgent=pump,
+                            kind="pump" if pump else "pre-allerta",
                             message=f"{s}: RVOL {rv:.1f}x, variazione {change:.1f}%"
                             + (" | PUMP IN CORSO" if pump else ""),
                         )

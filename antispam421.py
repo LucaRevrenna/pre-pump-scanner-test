@@ -42,7 +42,10 @@ def notify(data, candidates, channel="scanner", now=None, send=None):
         headers["Click"] = url
     (send or requests.post)(
         "https://ntfy.sh/" + os.environ["NTFY_TOPIC"],
-        data="\n".join(a["message"] for a in selected).encode(),
+        data="\n".join(
+            (f'[{a["kind"]}] ' if a.get("kind") else "") + a["message"]
+            for a in selected
+        ).encode(),
         headers=headers,
         timeout=15,
     ).raise_for_status()
@@ -74,7 +77,8 @@ def enqueue(data, items, channel="scanner", now=None):
                 "kind": kind,
                 "created": now.isoformat(),
                 "expires": (
-                    now + dt.timedelta(hours=2 if kind == "pump" else 24)
+                    now
+                    + dt.timedelta(hours=2 if kind in ("pump", "pre-allerta") else 24)
                 ).isoformat(),
                 "status": "pending",
                 "attempts": 0,

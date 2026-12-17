@@ -6,14 +6,8 @@ permissions:
   contents: read
 jobs:
   health:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_WATCHDOG != '0' && vars.ENABLE_SCANS != '0'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: |
-          python - <<'PY'
-          import json, datetime as dt
-          s=json.load(open('docs/data.json'))['deep_status']
-          assert s.get('last_success') and s.get('status') in ('normale','parziale')
-          assert dt.datetime.now(dt.timezone.utc)-dt.datetime.fromisoformat(s['last_success']) < dt.timedelta(hours=12)
-          PY
+      - run: python recovery.py

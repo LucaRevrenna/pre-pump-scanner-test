@@ -16,14 +16,30 @@ def historical_rate(series, stamp, scale=1):
 
 
 def reconcile_split(p, q):
+    stamp = q.get("session") or q["time"][:10]
+    previous = p.get("last_session") or p.get("last_time", p["time"])[:10]
+    try:
+        ratios = {
+            day: float(v) for day, v in q.get("splits", {}).items() if day <= stamp
+        }
+    except (ValueError, TypeError):
+        return False
+    if any(
+        not math.isfinite(v) or v <= 0 or p.get("applied_splits", {}).get(day, v) != v
+        for day, v in ratios.items()
+    ):
+        return False
     events = {
         d: float(v)
         for d, v in q.get("splits", {}).items()
-        if p.get("last_time", p["time"])[:10] < d <= q["time"][:10]
-        and d not in p.get("applied_splits", {})
+        if previous < d <= stamp and d not in p.get("applied_splits", {})
     }
     if not events:
-        return True
+        return not p.get("status", "").startswith("Quarantena split")
+    if p.get("status", "").startswith("Quarantena cambio"):
+        return False
+    if len(events) != 1 or stamp not in events or q.get("gap") or q.get("unsafe"):
+        return False
     factor = math.prod(events.values())
     # Compare frozen prior raw mark with new raw opening price. Never assume Yahoo basis.
     old = p.get("last_raw")

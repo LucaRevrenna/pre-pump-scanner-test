@@ -33,8 +33,6 @@ def main():
     m["sectors"].sort(key=lambda x: x["median"], reverse=True)
     cp = Path("docs/candidates.json")
     parts = json.loads(cp.read_text()).get("parts", {}) if cp.exists() else {}
-    missed = {}
-    m["missed"] = missed
     m["quarantine"] = []
     covered = set()
     for part in parts.values():
@@ -45,14 +43,6 @@ def main():
             if r.get("quality_status") != "screened":
                 m["quarantine"].append(r)
                 continue
-            key = r["symbol"] + "|" + r["date"]
-            prior = any(
-                h["symbol"] == r["symbol"]
-                and h.get("proposed", "")[:10] < r["date"]
-                and h.get("proposed", "")[:10] >= r["start"]
-                for h in d.get("history", [])
-            )
-            missed[key] = {**r, "prior_signal": prior}
     from missed43 import update_missed, follow
 
     archive = update_missed(d, parts, now.isoformat())
@@ -85,7 +75,10 @@ def main():
     from collections import Counter
     from storage import archive as snapshot
 
+    from cohorts import compare
+
     m["research"] = summary(d)
+    m["research"]["forward"] = compare(d.get("cohorts", {}))
     m["exclusion_counts"] = dict(
         Counter(
             reason

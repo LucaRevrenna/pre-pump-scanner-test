@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scan:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.ENABLE_SCANS != '0')
     runs-on: ubuntu-latest
     timeout-minutes: 110
     steps:
@@ -45,6 +45,7 @@ jobs:
       - name: Scansione
         run: python schedule42.py
         env:
+          SCANNER_CHECKPOINT: '1'
           SCAN_CRON: ${{ github.event.schedule }}
           SCAN_EVENT: ${{ github.event_name }}
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -65,10 +66,13 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           APP_URL: ${{ vars.APP_URL }}
       - run: python storage.py
+        if: vars.ENABLE_PAGES != '0'
       - uses: actions/upload-pages-artifact@v4
+        if: vars.ENABLE_PAGES != '0'
         with:
           path: .site
   deploy:
+    if: vars.ENABLE_PAGES != '0'
     needs: scan
     runs-on: ubuntu-latest
     permissions:

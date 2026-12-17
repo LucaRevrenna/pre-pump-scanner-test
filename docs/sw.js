@@ -1,4 +1,4 @@
-const CACHE = "pre-pump-500-" + new URL(self.registration.scope).pathname;
+const CACHE = "pre-pump-501-" + new URL(self.registration.scope).pathname;
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -6,9 +6,9 @@ self.addEventListener("install", (e) =>
       .then((c) =>
         c.addAll([
           "./",
-          "extra.js?v=500",
-          "mobile43.js?v=500",
-          "app5.js?v=500",
+          "extra.js?v=501",
+          "mobile43.js?v=501",
+          "app5.js?v=501",
           "manifest.json",
           "icon192.png",
           "icon512.png",
@@ -17,7 +17,21 @@ self.addEventListener("install", (e) =>
       .then(() => self.skipWaiting()),
   ),
 );
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) =>
+  e.waitUntil(
+    (async () => {
+      const scope = new URL(self.registration.scope).pathname;
+      for (const k of await caches.keys())
+        if (
+          k !== CACHE &&
+          /^pre-pump-[0-9]+-/.test(k) &&
+          k.replace(/^pre-pump-[0-9]+-/, "") === scope
+        )
+          await caches.delete(k);
+      await self.clients.claim();
+    })(),
+  ),
+);
 self.addEventListener("fetch", (e) => {
   if (
     e.request.method !== "GET" ||

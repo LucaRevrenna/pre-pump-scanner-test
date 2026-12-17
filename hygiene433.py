@@ -41,7 +41,8 @@ def record_errors(errors, successes):
     p = Path("docs/quarantine433.json")
     q = json.loads(p.read_text()) if p.exists() else {}
     now = datetime.now(timezone.utc)
-    for s in successes:
+    failed = {e.partition(": ")[0] for e in errors}
+    for s in set(successes) - failed:
         q.pop(s, None)
     for e in errors:
         s, _, reason = e.partition(": ")

@@ -19,7 +19,7 @@ failures = {}
 
 def request(group, fn):
     count, until = failures.get(group, (0, 0))
-    if until > time.time():
+    if max(until, failures.get("global", (0, 0))[1]) > time.time():
         raise ProviderError(f"Fornitore sospeso temporaneamente ({group})")
     for attempt in range(3):
         try:
@@ -52,6 +52,8 @@ def request(group, fn):
             if isinstance(exc, TimeoutError) or "timeout" in msg or "timed out" in msg:
                 reason = "timeout"
             if reason in ("401", "403", "429") or attempt == 2:
+                if reason == "429":
+                    failures["global"] = (1, time.time() + 120)
                 count += 1
                 failures[group] = (
                     count,
@@ -67,6 +69,9 @@ class Ticker:
     def __init__(self, s):
         self.symbol = s
         self.client = yf.Ticker(s)
+
+    def get_isin(self):
+        return request("isin", self.client.get_isin)
 
     def get_info(self):
         return request("metadata", self.client.get_info)
@@ -250,3 +255,23 @@ def observation(symbol, before):
         "signal_price": float(frame.Close.iloc[-1]),
         "signal_observed": end.isoformat(),
     }
+
+
+def screen(query, **options):
+    return request("screen", lambda: yf.screen(query, **options))
+
+
+def batch_history(symbols):
+    return request(
+        "batch",
+        lambda: yf.download(
+            symbols,
+            period="3mo",
+            auto_adjust=False,
+            actions=True,
+            group_by="ticker",
+            threads=False,
+            progress=False,
+            timeout=15,
+        ),
+    )

@@ -72,7 +72,10 @@ def update_missed(data, parts, now):
                 [
                     h
                     for h in data.get("history", [])
-                    if h["symbol"] == s and start <= h.get("proposed", "")[:10] < end
+                    if h["symbol"] == s
+                    and (cutoff if r.get("closes") else start)
+                    <= h.get("proposed", "")[:10]
+                    < end
                 ],
                 key=lambda h: h["proposed"],
             )
@@ -101,6 +104,38 @@ def update_missed(data, parts, now):
                 if signal
                 else "analizzata e scartata" if prior else "non monitorata"
             )
+            path = sorted(r.get("closes", {}).items())
+            crossing = next(
+                (day for day, v in path if v >= r["start_price"] * 1.5), None
+            )
+            lead = None
+            if hits and crossing and r.get("exchange_code"):
+                when = datetime.fromisoformat(hits[0]["proposed"])
+                if when.tzinfo and price:
+                    lead = (
+                        sum(
+                            when < cal.session_close(day)
+                            for day, v in path
+                            if day <= crossing
+                        )
+                        if when <= cal.session_close(crossing)
+                        else -sum(
+                            cal.session_close(day) < when
+                            for day, v in path
+                            if day >= crossing
+                        )
+                    )
+                    label = (
+                        "anticipata"
+                        if when < cal.session_close(start)
+                        else (
+                            "tempestiva"
+                            if lead > 0 and before < r["return"] / 2
+                            else "tardiva"
+                        )
+                    )
+                else:
+                    label = "non valutabile"
             category = (
                 "intercettata" if signal else "mancata" if prior else "non_monitorata"
             )
@@ -113,6 +148,9 @@ def update_missed(data, parts, now):
             archive[key] = {
                 **r,
                 "detail": label,
+                "first_50_close": crossing,
+                "lead_sessions_to_50": lead,
+                "timing_verified": lead is not None,
                 "signal_price": price,
                 "before": before,
                 "after": after,
