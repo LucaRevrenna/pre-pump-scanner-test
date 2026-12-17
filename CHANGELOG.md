@@ -1,0 +1,14 @@
+# Registro delle modifiche
+
+## 5.0 in sviluppo · 17 dicembre 2026
+
+Base 4.3.3, commit 54632d0. Le versioni storiche nei dati e nei testi di collaudo restano quelle originarie. I nomi dei file numerati rimangono compatibili con le importazioni precedenti.
+
+- 5e53de0 introduce salvataggi atomici, isolamento degli script e dipendenze vincolate. Necessari per riprodurre le prove.
+- 7aff38b introduce il trasporto Yahoo, cache, diagnostica delle identità, guardie temporali, replay dal checkpoint e coda. Protegge l'ultima scansione valida e i risultati storici.
+- 4861136 introduce controllo e recupero finestre, distribuzione separata, verifiche GitHub e ricerca walk-forward. Le stime non attivano nuovi pesi.
+- d2ba825 allinea i filtri al backend e introduce esportazione per dispositivo, diagnostica e PWA offline.
+- 48750aa aggiunge dati al minuto, registri di configurazione, integrazione opzionale SEC, collaudo Yahoo e regressioni.
+- Revisione finale con codice svizzero EBS, segnalazione della colonna OHLCV mancante, acquisizione sequenziale, prezzi del manuale separati dalla classifica, test di migrazione e recupero e prove browser aggiuntive.
+
+Le motivazioni, i risultati prima e dopo e i limiti sono in AUDIT_5.md e TESTING.md. Una variazione del campione o della liquidità in euro può cambiare la classifica anche a parità di pesi.
