@@ -29,9 +29,7 @@ function optimization43() {
       "Verifica qualità, copertura, falsi segnali, rendimenti e portafogli. Distingui dati mancanti e risultati osservati. Proponi modifiche con validazione cronologica fuori campione.",
   };
 }
-const prev43 = show;
-show = function (p) {
-  prev43(p);
+function renderMobile(p) {
   const main = $("main");
   if (p === "paper") {
     const b = data.paper?.books || {};
@@ -45,20 +43,20 @@ show = function (p) {
             .sort()
             .map(
               (k) =>
-                `<div class="share43"><h4>Portafoglio ${esc(k)}</h4>${shareButtons422(`data.paper.books['${k}']`, "strategia", "Condividi " + k)}</div>`,
+                `<div class="share43"><h4>Portafoglio ${esc(k)}</h4>${shareButtons422(`data.paper.books['${esc(k)}']`, "strategia", "Condividi " + k)}</div>`,
             )
             .join("");
       }
     }
     main.insertAdjacentHTML(
       "afterbegin",
-      `<article><h2>Confronto tutti i portafogli</h2><div class="share43">${shareButtons422("data.paper", "portafogli", "Analizza tutti")}</div><button onclick="exportData(data.paper,'portafogli')">Esporta JSON</button></article>`,
+      `<article><h2>Confronto tutti i portafogli</h2><div class="share43">${shareButtons422("data.paper", "portafogli", "Analizza tutti")}</div><button data-click="exportStrategies">Esporta JSON</button></article>`,
     );
   }
   if (p === "scan" || p === "settings") {
     main.insertAdjacentHTML(
       "beforeend",
-      `<article><h2>Ottimizza algoritmo</h2><div class="share43">${shareButtons422("optimization43()", "diagnostica", "Ottimizza algoritmo")}</div><button onclick="exportData(optimization43(), 'ottimizzazione43')">Esporta dati completi</button><p>Le modifiche richiedono validazione e approvazione.</p></article>`,
+      `<article><h2>Ottimizza algoritmo</h2><div class="share43">${shareButtons422("optimization43()", "diagnostica", "Ottimizza algoritmo")}</div><button data-click="exportAnalysis">Esporta dati completi</button><p>Le modifiche richiedono validazione e approvazione.</p></article>`,
     );
   }
   if (p === "scan") {
@@ -73,10 +71,8 @@ show = function (p) {
       }
     }
   }
-};
-const priorComplete43 = show;
-show = function (p) {
-  priorComplete43(p);
+}
+function renderOpportunities(p) {
   let main = $("main");
   if (p === "history") {
     let a = [...main.querySelectorAll("article")].find(
@@ -107,7 +103,7 @@ show = function (p) {
           )
           .join("") +
         shareButtons422("data.monitor", "mancate", "Analizza opportunità") +
-        "<button onclick=\"exportData(data.monitor,'opportunita43')\">Esporta JSON</button>";
+        '<button data-click="exportMissed">Esporta JSON</button>';
     }
   }
   if (p === "paper") {
@@ -132,7 +128,7 @@ show = function (p) {
           .join("");
     }
   }
-};
+}
 function allBooks43() {
   return {
     automatic: data.paper,
@@ -153,9 +149,7 @@ function saveOptimization43() {
   localStorage.setItem("optimization43log", JSON.stringify(entries));
   show(page);
 }
-const finalShow43 = show;
-show = function (p) {
-  finalShow43(p);
+function renderSharing(p) {
   const main = $("main");
   if (p === "paper") {
     const a = [...main.querySelectorAll("article")].find(
@@ -166,21 +160,19 @@ show = function (p) {
       a.innerHTML =
         '<h2>Confronto tutti i portafogli</h2><div class="share43">' +
         shareButtons422("allBooks43()", "portafogli", "Analizza tutti") +
-        "</div><button onclick=\"exportData(allBooks43(),'portafogli')\">Esporta JSON</button>";
+        '</div><button data-click="exportPortfolios">Esporta JSON</button>';
   }
   if (p === "settings") {
     const entries = get("optimization43log", []);
     main.insertAdjacentHTML(
       "beforeend",
-      '<article><h2>Storico ottimizzazioni (locale)</h2><textarea id="optNote43" placeholder="Modifica approvata e motivazione"></textarea><button onclick="saveOptimization43()">Registra</button><button onclick="exportData(JSON.parse(localStorage.getItem(\'optimization43log\')||\'[]\'),\'ottimizzazioni\')">Esporta storico</button><pre style="white-space:pre-wrap">' +
+      '<article><h2>Storico ottimizzazioni (locale)</h2><textarea id="optNote43" placeholder="Modifica approvata e motivazione"></textarea><button data-click="saveNote">Registra</button><button data-click="exportNotes">Esporta storico</button><pre style="white-space:pre-wrap">' +
         esc(JSON.stringify(entries, null, 2)) +
         "</pre></article>",
     );
   }
-};
-const journalShow44 = show;
-show = function (p) {
-  journalShow44(p);
+}
+function renderJournal(p) {
   if (p === "settings") {
     const a = document.createElement("article");
     a.innerHTML =
@@ -198,4 +190,4 @@ show = function (p) {
         a.querySelector("pre").textContent = "Registro non ancora disponibile";
       });
   }
-};
+}

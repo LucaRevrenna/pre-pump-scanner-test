@@ -18,3 +18,7 @@ Usare i comandi in README.md in una copia isolata. `python -m unittest discover`
 ## Riesame successivo alla base 9c818aa
 
 94 test locali con python -m unittest discover. python browser_check.py usa profili Chromium persistenti in cartella temporanea. python scale_check.py verifica persistenza e universo offline. Le prove facoltative python history_check.py, python live_check.py --wide e python universe_check.py interrogano Yahoo in lettura. Eseguirle separatamente rispettando i limiti. L'ultima scrive nella directory temporanea indicata a console. Non versionare risposte grezze. [Risultati e limiti](reports/audit.md) e [matrice delle prove](reports/review.md).
+
+## Verifica preinstallazione
+
+[Prove mirate](reports/preinstall.md). Eseguire python -m unittest discover, python browser_check.py e, per la sola crescita, python -c "from scale_check import growth; growth()". I test di test_ready.py non inviano messaggi e non richiedono Yahoo. Il backup 4.3.3 è stato clonato in una cartella temporanea e confrontato tramite SHA-256.

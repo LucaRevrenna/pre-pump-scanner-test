@@ -1,6 +1,6 @@
 # Checklist di accettazione 5.0
 
-[Riesame dei 151 residui](reports/review.md) · [Nuovo collaudo](reports/audit.md)
+[Ultimo riesame dei 17 parziali](reports/preinstall.md) · [Riesame dei 151 residui](reports/review.md) · [Nuovo collaudo](reports/audit.md)
 
 Una riga per voce puntata della specifica, nello stesso ordine. Il riepilogo di ogni sezione comprende anche i vincoli in prosa. Riscontri in [audit](AUDIT_5.md) e [collaudo](TESTING.md).
 
@@ -64,7 +64,7 @@ P · storage.py e workflow di prova. Restano i limiti ARCH-02 e ARCH-03.
 | 4.8 | V | Utilizza versioni delle librerie compatibili e verificate. |
 | 4.9 | V | Integra i test automatici nei workflow di sviluppo. |
 | 4.10 | V | Uniforma tutti i riferimenti alla versione 5.0. |
-| 4.11 | P | Elimina duplicazioni e codice obsoleto soltanto dopo aver verificato che non siano necessari. |
+| 4.11 | V | Elimina duplicazioni e codice obsoleto soltanto dopo aver verificato che non siano necessari. |
 
 ## 5. Affidabilità dei dati finanziari
 
@@ -148,8 +148,8 @@ O · schedule42.py e watchdog.yml. Verifiche cron sintetiche. Concorrenza reale 
 | 7.16 | V | Scansioni parzialmente riuscite. |
 | 7.17 | V | Scansioni completamente fallite. |
 | 7.18 | O | Concorrenza fra workflow. |
-| 7.19 | P | Recupero delle finestre mancanti. |
-| 7.20 | P | Checkpoint e ripresa delle elaborazioni. |
+| 7.19 | V | Recupero delle finestre mancanti. |
+| 7.20 | V | Checkpoint e ripresa delle elaborazioni. |
 | 7.21 | V | Ultima scansione effettiva. |
 | 7.22 | V | Ultima scansione riuscita. |
 | 7.23 | V | Prossima scansione prevista. |
@@ -216,8 +216,8 @@ P · portfolio.py e execution43.py. Campi completi dipendono da disponibilità, 
 | 9.30 | V | Gestione delle ambiguità intrabar. |
 | 9.31 | V | Take profit e stop loss raggiunti durante le candele. |
 | 9.32 | V | Gestione corretta dei trailing stop. |
-| 9.33 | P | Riconciliazione degli split. |
-| 9.34 | P | Recupero delle posizioni in quarantena. |
+| 9.33 | V | Riconciliazione degli split. |
+| 9.34 | V | Recupero delle posizioni in quarantena. |
 | 9.35 | V | Gestione delle quotazioni mancanti. |
 | 9.36 | V | Indicazione dell'attendibilità dei rendimenti. |
 | 9.37 | V | Conservazione permanente delle curve patrimoniali giornaliere. |
@@ -305,7 +305,7 @@ P · validation5.py. Alternative tecniche su tre finestre. Nessuna promozione au
 | 12.11 | V | Analizza falsi positivi e falsi negativi. |
 | 12.12 | V | Valida gli stessi obiettivi temporali e percentuali utilizzati nel punteggio. |
 | 12.13 | V | Distingui probabilità di raggiungere un target e probabilità di raggiungerlo prima dello stop. |
-| 12.14 | P | Considera i costi e l'effettiva eseguibilità delle operazioni. |
+| 12.14 | V | Considera i costi e l'effettiva eseguibilità delle operazioni. |
 | 12.15 | V | Valuta rendimento, drawdown e stabilità delle strategie. |
 | 12.16 | P | Confronta le configurazioni alternative su dati fuori campione. |
 | 12.17 | V | Utilizza benchmark coerenti. |
@@ -320,7 +320,7 @@ P · storage.py e Git. Ripristino su copie. Dimensionamento pluriennale da verif
 | 13.2 | V | Scansioni. |
 | 13.3 | V | Segnali. |
 | 13.4 | V | Candidati scartati. |
-| 13.5 | P | Quotazioni. |
+| 13.5 | V | Quotazioni. |
 | 13.6 | V | Operazioni virtuali. |
 | 13.7 | V | Curve patrimoniali giornaliere. |
 | 13.8 | V | Opportunità mancate. |
@@ -477,7 +477,7 @@ P · Prove documentate in TESTING.md. A · Invii, deploy e merge esclusi su rich
 | 17.30 | O | Condivisione dei file. |
 | 17.31 | V | Esportazioni. |
 | 17.32 | V | Impostazioni. |
-| 17.33 | P | Sicurezza. |
+| 17.33 | V | Sicurezza. |
 | 17.34 | O | Compatibilità con GitHub Actions e GitHub Pages. |
 
 ## 18. Audit finale

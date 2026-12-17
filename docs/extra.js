@@ -16,13 +16,12 @@ function theme(n) {
 }
 theme(Object.hasOwn(themes, get("theme", "")) ? get("theme") : "Ice Blue");
 function exportData(obj, name) {
-  let a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([safeFile5(obj)], { type: "application/json" }),
+  const file = file5(obj, name);
+  download5(
+    name === "config42"
+      ? new File([file], "config42.json", { type: file.type })
+      : file,
   );
-  a.download = name + ".json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function prompt422(obj, kind = "azienda") {
   const tasks = {
@@ -43,7 +42,7 @@ function prompt422(obj, kind = "azienda") {
     "PRE-PUMP 5.0 — " +
     (tasks[kind] || tasks.azienda) +
     " Non inventare dati o probabilità. Distingui dati osservati e ipotesi.\n" +
-    JSON.stringify(obj ?? null, null, 2)
+    safeFile5(obj ?? null)
   );
 }
 function promptUrl422(t) {
@@ -76,32 +75,32 @@ function shareData(obj, kind = "azienda") {
     );
 }
 function shareButtons422(expr, kind, label) {
-  return `<button onclick="shareData(${expr},'${kind}')">${label}</button> <button onclick="copyPrompt422(${expr},'${kind}',this)">Copia prompt</button>`;
+  return `<button data-click="shareSource" data-source="${esc(expr)}" data-kind="${esc(kind)}">${esc(label)}</button> <button data-click="copySource" data-source="${esc(expr)}" data-kind="${esc(kind)}">Copia prompt</button>`;
 }
 
-const originalShow = show,
-  originalDetail = detail;
-detail = function (r) {
+function companyDetail(r) {
   let c = r.comparison || {};
   return originalDetail(r)
     .replace(
       "<details ",
-      `<p>ISIN: ${esc(r.isin || "Non disponibile")} · ${esc(r.sector || "Settore non disponibile")}</p><button onclick="shareData([...data.rows,...data.history].find(x=>x.symbol===this.dataset.symbol),'azienda')" data-symbol="${esc(r.symbol)}">Analizza con ChatGPT</button> <button onclick="copyPrompt422([...data.rows,...data.history].find(x=>x.symbol===this.dataset.symbol),'azienda',this)" data-symbol="${esc(r.symbol)}">Copia prompt</button><details `,
+      () =>
+        `<p>ISIN: ${esc(r.isin || "Non disponibile")} · ${esc(r.sector || "Settore non disponibile")}</p><button data-click="shareCompany" data-symbol="${esc(r.symbol)}">Analizza con ChatGPT</button> <button data-click="copyCompany" data-symbol="${esc(r.symbol)}">Copia prompt</button><details `,
     )
     .replace(
       "<h3>Intelligence</h3>",
-      `<h3>Intelligence</h3><p>Frequenze esplorative entro 10 sedute: +10% ${num(c.short?.up)}% · −10% ${num(c.short?.down)}%</p>${Object.entries(
-        c.down || {},
-      )
-        .map(
-          ([k, v]) =>
-            `<p>−${esc(k)}% entro 90 sedute: ${v == null ? "Non stimabile" : num(v) + "%"}</p>`,
+      () =>
+        `<h3>Intelligence</h3><p>Frequenze esplorative entro 10 sedute: +10% ${num(c.short?.up)}% · −10% ${num(c.short?.down)}%</p>${Object.entries(
+          c.down || {},
         )
-        .join(
-          "",
-        )}<details><summary>ⓘ Significato indicatori</summary>RVOL: volume rispetto alla media. RSI: forza relativa del movimento, non probabilità. OBV: volume cumulato con segno. Compressione: rapporto tra dispersione dei prezzi a 10 e 20 sedute.</details>`,
+          .map(
+            ([k, v]) =>
+              `<p>−${esc(k)}% entro 90 sedute: ${v == null ? "Non stimabile" : num(v) + "%"}</p>`,
+          )
+          .join(
+            "",
+          )}<details><summary>ⓘ Significato indicatori</summary>RVOL: volume rispetto alla media. RSI: forza relativa del movimento, non probabilità. OBV: volume cumulato con segno. Compressione: rapporto tra dispersione dei prezzi a 10 e 20 sedute.</details>`,
     );
-};
+}
 function report() {
   return {
     version: "5.0",
@@ -120,9 +119,9 @@ function stats() {
       ...new Map(data.history.map((x) => [x.isin || x.symbol, x])).values(),
     ],
     valid = h.filter((x) => !x.stale && Number.isFinite(x.performance));
-  return `<article><h2>Statistiche storico</h2><p>${h.length} aziende distinte · ${valid.length} con dato disponibile · ${h.length - valid.length} mancanti / non aggiornate</p><table><tr><th>Soglia</th><th>Rialzo attuale</th><th>Ribasso attuale</th><th>Picco rilevato + / −</th></tr>${[10, 20, 30, 50].map((t) => `<tr><td>${t}%</td><td>${valid.filter((x) => x.performance >= t).length}</td><td>${valid.filter((x) => x.performance <= -t).length}</td><td>${h.filter((x) => x.peak >= t).length} / ${h.filter((x) => x.trough <= -t).length}</td></tr>`).join("")}</table><p>Soglie cumulative; picchi osservati, non necessariamente intraday. Ultima proposta per azienda.</p>${shareButtons422("report()", "storico", "Valuta algoritmo con ChatGPT")} <button onclick="exportData(report(),'report-5.0')">Esporta report JSON</button></article>`;
+  return `<article><h2>Statistiche storico</h2><p>${h.length} aziende distinte · ${valid.length} con dato disponibile · ${h.length - valid.length} mancanti / non aggiornate</p><table><tr><th>Soglia</th><th>Rialzo attuale</th><th>Ribasso attuale</th><th>Picco rilevato + / −</th></tr>${[10, 20, 30, 50].map((t) => `<tr><td>${t}%</td><td>${valid.filter((x) => x.performance >= t).length}</td><td>${valid.filter((x) => x.performance <= -t).length}</td><td>${h.filter((x) => x.peak >= t).length} / ${h.filter((x) => x.trough <= -t).length}</td></tr>`).join("")}</table><p>Soglie cumulative; picchi osservati, non necessariamente intraday. Ultima proposta per azienda.</p>${shareButtons422("report()", "storico", "Valuta algoritmo con ChatGPT")} <button data-click="downloadReport">Esporta report JSON</button></article>`;
 }
-show = function (p) {
+function renderPortfoliosAndHistory(p) {
   if (p === "paper") {
     page = p;
     let b = data.paper?.books || {};
@@ -146,10 +145,10 @@ show = function (p) {
       (!Object.keys(b).length
         ? "<p>In attesa della prima scansione 5.0.</p>"
         : "") +
-      "<button onclick=\"shareData(data.paper,'portafogli')\">Analizza portafogli con ChatGPT</button> <button onclick=\"copyPrompt422(data.paper,'portafogli',this)\">Copia prompt</button> <button onclick=\"exportData(data.paper,'portafogli')\">Esporta JSON</button><p>Prezzi a barre chiuse, costi e cambio stimati. Dati mancanti possono ritardare le uscite.</p>";
+      '<button data-click="sharePortfolios">Analizza portafogli con ChatGPT</button> <button data-click="copyPortfolios">Copia prompt</button> <button data-click="exportStrategies">Esporta JSON</button><p>Prezzi a barre chiuse, costi e cambio stimati. Dati mancanti possono ritardare le uscite.</p>';
     return;
   }
-  originalShow(p);
+  renderBase(p);
   if (p === "history") {
     $("main").insertAdjacentHTML("afterbegin", stats());
     let cards = $("main").querySelectorAll("article");
@@ -161,14 +160,14 @@ show = function (p) {
     h.forEach((r, i) =>
       cards[i + 1]?.insertAdjacentHTML(
         "beforeend",
-        `<details><summary>Analisi originale e attuale</summary><button data-index="${data.history.indexOf(r)}" onclick="shareData(data.history[Number(this.dataset.index)],'azienda')">Analizza con ChatGPT</button> <button data-index="${data.history.indexOf(r)}" onclick="copyPrompt422(data.history[Number(this.dataset.index)],'azienda',this)">Copia prompt</button>${originalDetail(r)}${r.current_analysis ? originalDetail(r.current_analysis) : "<p>Analisi attuale non disponibile</p>"}<button onclick="this.closest('details').open=false">Chiudi</button></details>`,
+        `<details><summary>Analisi originale e attuale</summary><button data-index="${data.history.indexOf(r)}" data-click="shareSignal">Analizza con ChatGPT</button> <button data-index="${data.history.indexOf(r)}" data-click="copySignal">Copia prompt</button>${originalDetail(r)}${r.current_analysis ? originalDetail(r.current_analysis) : "<p>Analisi attuale non disponibile</p>"}<button data-click="closeDetails">Chiudi</button></details>`,
       ),
     );
   }
   if (p === "settings")
     $("main").insertAdjacentHTML(
       "afterbegin",
-      `<article><h2>Tema grafico</h2><select onchange="theme(this.value)">${Object.keys(
+      `<article><h2>Tema grafico</h2><select data-change="changeTheme">${Object.keys(
         themes,
       )
         .map(
@@ -179,14 +178,13 @@ show = function (p) {
           "",
         )}</select><h2>Diagnostica</h2><p>Versione 5.0 · ultimo aggiornamento portafogli: ${esc(data.paper?.updated)}</p><p>Errori portafogli: ${esc(data.paper?.errors?.length)}</p>${shareButtons422("report()", "diagnostica", "Condividi report")}</article>`,
     );
-};
-const baseShow42 = show;
+}
 function csv42(rows, name) {
   let keys = [...new Set(rows.flatMap(Object.keys))];
   let cell = (v) =>
     '"' +
     String(typeof v === "object" ? JSON.stringify(v) : (v ?? ""))
-      .replace(/^[=+@-](?=\D)/, "'$&")
+      .replace(/^\s*[=+@-]/, "'$&")
       .replace(/"/g, '""') +
     '"';
   let a = document.createElement("a");
@@ -209,16 +207,16 @@ function manual42() {
   let rows = data.rows.filter(
     (r) => r.classification_verified && r.currency === "EUR" && r.price > 0,
   );
-  return `<article><h2>Portafoglio manuale locale</h2><p>Liquidità ${num(book.cash)} € · solo titoli quotati in EUR, ultimo prezzo disponibile, costi stimati. Non sincronizzato.</p><select id="manualSymbol">${rows.map((r) => `<option value="${esc(r.symbol)}">${esc(r.symbol)} · ${num(r.price)} €</option>`).join("")}</select><input id="manualStake" type="number" value="1000" min="1"><button onclick="manualBuy42()">Acquisto virtuale</button>${Object.entries(
+  return `<article><h2>Portafoglio manuale locale</h2><p>Liquidità ${num(book.cash)} € · solo titoli quotati in EUR, ultimo prezzo disponibile, costi stimati. Non sincronizzato.</p><select id="manualSymbol">${rows.map((r) => `<option value="${esc(r.symbol)}">${esc(r.symbol)} · ${num(r.price)} €</option>`).join("")}</select><input id="manualStake" type="number" value="1000" min="1"><button data-click="buyManual">Acquisto virtuale</button>${Object.entries(
     book.open,
   )
     .map(
       ([s, p]) =>
-        `<p>${esc(s)} · ${num(p.cost)} € <button data-s="${esc(s)}" onclick="manualSell42(this.dataset.s)">Vendi</button></p>`,
+        `<p>${esc(s)} · ${num(p.cost)} € <button data-s="${esc(s)}" data-click="sellManual">Vendi</button></p>`,
     )
     .join(
       "",
-    )}<button onclick="exportData(get('manual42',{}),'manuale')">Esporta manuale</button></article>`;
+    )}<button data-click="exportManual">Esporta manuale</button></article>`;
 }
 function manualBuy42() {
   let b = get("manual42", { cash: 20000, open: {}, closed: [] }),
@@ -279,13 +277,12 @@ function manualSell42(s) {
   save("manual42", b);
   show("paper");
 }
-show = function (p) {
-  baseShow42(p);
+function renderMonitoring(p) {
   let m = data.monitor || {};
   if (p === "scan")
     $("main").insertAdjacentHTML(
       "beforeend",
-      `<article><h2>Radar settoriale</h2><p>Mediana a 5 sedute dei titoli analizzati, non indice settoriale.</p>${(m.sectors || []).map((s) => `<p>${esc(s.name)} · ${num(s.median)}% (${s.n} titoli)</p>`).join("") || "In attesa di dati"}</article>`,
+      `<article><h2>Radar settoriale</h2><p>Mediana a 5 sedute dei titoli analizzati, non indice settoriale.</p>${(m.sectors || []).map((s) => `<p>${esc(s.name)} · ${num(s.median)}% (${esc(s.n)} titoli)</p>`).join("") || "In attesa di dati"}</article>`,
     );
   if (p === "history")
     $("main").insertAdjacentHTML(
@@ -315,31 +312,29 @@ show = function (p) {
           )
           .join(
             "",
-          )}<p>SPY e URTH sono proxy ETF; non confrontabili direttamente con rendimenti EUR di durata diversa.</p><button onclick="csv42(Object.entries(data.paper?.books||{}).flatMap(([k,b])=>b.closed.map(x=>({...x,strategy:k}))),'operazioni')">Esporta operazioni CSV</button></article>`,
+          )}<p>SPY e URTH sono proxy ETF; non confrontabili direttamente con rendimenti EUR di durata diversa.</p><button data-click="exportCsv">Esporta operazioni CSV</button></article>`,
     );
   if (p === "settings")
     $("main").insertAdjacentHTML(
       "beforeend",
-      `<article><h2>Report e backup</h2><a href="weekly-report.json" download>Ultimo report domenicale (dopo prima generazione)</a><p><button onclick="exportData(data,'backup-scanner')">Scarica backup dati</button> ${shareButtons422("data.monitor", "diagnostica", "Condividi diagnostica")}</p><p>Font <select onchange="save('font42',this.value);document.body.style.fontSize=this.value+'px'"><option>15</option><option>18</option><option>21</option></select></p></article>`,
+      `<article><h2>Report e backup</h2><a href="weekly-report.json" download>Ultimo report domenicale (dopo prima generazione)</a><p><button data-click="backup">Scarica backup dati</button> ${shareButtons422("data.monitor", "diagnostica", "Condividi diagnostica")}</p><p>Font <select data-change="changeFont"><option>15</option><option>18</option><option>21</option></select></p></article>`,
     );
-};
-const detail42 = detail;
-detail = function (r) {
+}
+function scoreDetail(r) {
   let a = data.monitor?.scores?.[r.symbol] || {};
-  return detail42(r).replace(
+  return companyDetail(r).replace(
     "<h3>Intelligence</h3>",
-    `<h3>Evoluzione punteggio</h3>${
-      Object.entries(a)
-        .slice(-15)
-        .map(([d, x]) => `<p>${esc(d)} · ${num(x.score, 0)}/100</p>`)
-        .join("") || "In attesa di osservazioni"
-    }<h3>Intelligence</h3>`,
+    () =>
+      `<h3>Evoluzione punteggio</h3>${
+        Object.entries(a)
+          .slice(-15)
+          .map(([d, x]) => `<p>${esc(d)} · ${num(x.score, 0)}/100</p>`)
+          .join("") || "In attesa di osservazioni"
+      }<h3>Intelligence</h3>`,
   );
-};
+}
 document.body.style.fontSize = get("font42", "15") + "px";
-const fullShow42 = show;
-show = function (p) {
-  fullShow42(p);
+function renderValidation(p) {
   if (p === "paper") {
     $("main").insertAdjacentHTML(
       "beforeend",
@@ -375,7 +370,7 @@ show = function (p) {
         )
         .join(
           "",
-        )}<button onclick="downloadConfig42()">Scarica configurazione</button><h2>Validazione cronologica</h2><div id="validation42">Caricamento…</div><a href="events42.json" download>Archivio eventi tecnici</a></article>`,
+        )}<button data-click="downloadConfig">Scarica configurazione</button><h2>Validazione cronologica</h2><div id="validation42">Caricamento…</div><a href="events42.json" download>Archivio eventi tecnici</a></article>`,
     );
     fetch("validation42.json", { cache: "no-store" })
       .then((r) => {
@@ -392,7 +387,7 @@ show = function (p) {
         if (e) e.textContent = "In attesa della prima scansione";
       });
   }
-};
+}
 function downloadConfig42() {
   let o = { ...data.paper?.config };
   for (let k of [
@@ -409,27 +404,26 @@ function downloadConfig42() {
   if (o.stake > o.capital) return alert("Importo superiore al capitale");
   exportData(o, "config42");
 }
-const releaseDetail = detail;
-detail = function (r) {
+function intelligenceDetail(r) {
   let c = r.comparison || {};
-  let html = releaseDetail(r);
+  let html = scoreDetail(r);
   return html
     .replace(
       "<h3>Intelligence</h3>",
-      `<h3>Intelligence</h3><p>+10% prima di −10% entro 10 sedute (solo casi decisivi, esclusi pareggi): ${c.up_before_down == null ? "Non stimabile" : num(c.up_before_down) + "%"} · ${esc(c.decisive_n)} casi</p><p>Qualità dati: ${[r.price, r.rvol, r.rsi, r.compression, r.isin, r.sector].filter((x) => x != null).length}/6 campi disponibili. Non è affidabilità predittiva.</p>`,
+      () =>
+        `<h3>Intelligence</h3><p>+10% prima di −10% entro 10 sedute (solo casi decisivi, esclusi pareggi): ${c.up_before_down == null ? "Non stimabile" : num(c.up_before_down) + "%"} · ${esc(c.decisive_n)} casi</p><p>Qualità dati: ${[r.price, r.rvol, r.rsi, r.compression, r.isin, r.sector].filter((x) => x != null).length}/6 campi disponibili. Non è affidabilità predittiva.</p>`,
     )
     .replace(
       "ISIN: " + esc(r.isin || "Non disponibile"),
-      "ISIN: " +
+      () =>
+        "ISIN: " +
         esc(r.isin || "Non disponibile") +
         (r.isin
-          ? ` <button data-isin="${esc(r.isin)}" onclick="navigator.clipboard.writeText(this.dataset.isin)">Copia</button>`
+          ? ` <button data-isin="${esc(r.isin)}" data-click="copyIsin">Copia</button>`
           : ""),
     );
-};
-const releaseShow = show;
-show = function (p) {
-  releaseShow(p);
+}
+function renderSearch(p) {
   if (p === "scan" || p === "history" || p === "fav") {
     let m = $("main");
     m.insertAdjacentHTML(
@@ -478,11 +472,9 @@ show = function (p) {
         .join("")}</article>`,
     );
   }
-};
+}
 
-const freeShow = show;
-show = function (p) {
-  freeShow(p);
+function renderStrategies(p) {
   if (p === "scan") {
     let r = data.postmarket || {};
     $("main").insertAdjacentHTML(
@@ -497,7 +489,7 @@ show = function (p) {
       `<article><h2>Condivisione singola strategia</h2>${Object.keys(b)
         .map(
           (k) =>
-            `<button onclick="shareData({strategy:'${k}',book:data.paper.books['${k}']},'strategia')">Condividi ${k}</button> <button onclick="copyPrompt422({strategy:'${k}',book:data.paper.books['${k}']},'strategia',this)">Copia prompt</button>`,
+            `<button data-click="shareStrategy" data-book="${esc(k)}">Condividi ${esc(k)}</button> <button data-click="copyStrategy" data-book="${esc(k)}">Copia prompt</button>`,
         )
         .join("")}</article>`,
     );
@@ -522,14 +514,14 @@ show = function (p) {
       )
         .map(
           (k) =>
-            `<label>${k} · trailing % (0 = disattivato) <input id="trail_${k}" type="number" min="0" max="99" value="${data.paper?.config?.strategies?.[k]?.trail ?? ({ F: 10, J: 15, K: 20 }[k] || 0)}"></label><br>`,
+            `<label>${esc(k)} · trailing % (0 = disattivato) <input id="trail_${esc(k)}" type="number" min="0" max="99" value="${Number(data.paper?.config?.strategies?.[k]?.trail ?? ({ F: 10, J: 15, K: 20 }[k] || 0))}"></label><br>`,
         )
         .join(
           "",
-        )}<button onclick="freeConfig()">Scarica configurazione trailing</button></article>`,
+        )}<button data-click="downloadTrailing">Scarica configurazione trailing</button></article>`,
     );
   }
-};
+}
 function freeConfig() {
   let o = {
     capital: 20000,
@@ -551,9 +543,7 @@ function freeConfig() {
   exportData(o, "config42");
 }
 
-const mlShow42 = show;
-show = function (p) {
-  mlShow42(p);
+function renderModels(p) {
   if (p === "scan")
     $("main").insertAdjacentHTML(
       "beforeend",
@@ -565,11 +555,9 @@ show = function (p) {
         )
         .join("")}</article>`,
     );
-};
+}
 
-const configShow42 = show;
-show = function (p) {
-  configShow42(p);
+function renderRules(p) {
   if (p === "settings") {
     let cfg = data.paper?.config || {};
     $("main").insertAdjacentHTML(
@@ -584,14 +572,14 @@ show = function (p) {
             trail: { F: 10, J: 15, K: 20 }[k] || 0,
             ...cfg.strategies?.[k],
           };
-          return `<p>${k} ${["tp", "sl", "trail"].map((x) => `<label>${x} <input type="number" id="rule_${k}_${x}" min="0" max="${x === "tp" ? 1000 : 99}" value="${Number(r[x] || 0)}"></label>`).join(" ")}</p>`;
+          return `<p>${esc(k)} ${["tp", "sl", "trail"].map((x) => `<label>${x} <input type="number" id="rule_${esc(k)}_${x}" min="0" max="${x === "tp" ? 1000 : 99}" value="${Number(r[x] || 0)}"></label>`).join(" ")}</p>`;
         })
         .join(
           "",
-        )}<button onclick="saveRules42()">Esporta configurazione completa</button></article>`,
+        )}<button data-click="saveRules">Esporta configurazione completa</button></article>`,
     );
   }
-};
+}
 function saveRules42() {
   let o = {
     capital: 20000,
@@ -622,10 +610,10 @@ function saveRules42() {
   exportData(o, "config42");
 }
 
-const qualityDetail = detail;
-detail = function (r) {
-  return qualityDetail(r).replace(
+function detail(r) {
+  return intelligenceDetail(r).replace(
     "<article>",
-    `<article><p>Ultimo prezzo giornaliero disponibile: ${num(r.latest_price)} (${esc(r.latest_price_date || "n/d")}); indicatori su chiusure precedenti.</p><p>${esc(r.signal_type || "")} ${esc((r.qualification_reasons || []).join(" · "))}</p>`,
+    () =>
+      `<article><p>Ultimo prezzo giornaliero disponibile: ${num(r.latest_price)} (${esc(r.latest_price_date || "n/d")}); indicatori su chiusure precedenti.</p><p>${esc(r.signal_type || "")} ${esc((r.qualification_reasons || []).join(" · "))}</p>`,
   );
-};
+}

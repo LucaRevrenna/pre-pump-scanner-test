@@ -47,7 +47,7 @@ def run():
                         has_touch=width < 600,
                     )
                     page = ctx.new_page()
-                    page.set_default_timeout(7000)
+                    page.set_default_timeout(15000)
                     errors = []
                     page.on("pageerror", lambda e: errors.append(str(e)))
                     page.route(
@@ -100,6 +100,23 @@ def run():
                         assert signal["current"] == row.get("current_analysis")
                     assert payload["thresholds"]["min_score"] == 60
                     assert payload["experimental"]
+                    import gzip
+
+                    with page.expect_download() as zipped:
+                        page.get_by_text(
+                            "Scarica archivio completo compresso", exact=True
+                        ).click()
+                    compact = json.loads(
+                        gzip.decompress(zipped.value.path().read_bytes())
+                    )
+                    assert compact.pop("exportedAt") and payload.pop("exportedAt")
+                    assert compact == payload
+                    assert not page.locator(
+                        "[onclick],[onchange],script:not([src])"
+                    ).count()
+                    page.locator("nav button").nth(1).click()
+                    assert page.evaluate("page") == "history"
+                    page.locator("nav button").first.click()
                     page.evaluate(
                         """()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.copied=t}});window.open=(...args)=>window.opened=args}"""
                     )
@@ -156,6 +173,16 @@ def run():
                     ).count()
                     page.locator("[data-isin]").first.evaluate("b=>b.click()")
                     assert page.evaluate("window.copied") == "US0378331005"
+                    page.evaluate("""() => {
+                      const text='<b id="external-markup">emittente</b>';
+                      data.rows[0].name=text;
+                      data.rows[0].news={status:'available',items:[{title:text,source:text,label:text,url:'javascript:void(0)'}]};
+                      show('scan')
+                    }""")
+                    assert not page.locator(
+                        "#external-markup,a[href^='javascript:']"
+                    ).count()
+                    assert "external-markup" in page.locator("#main").text_content()
                     page.evaluate("show('settings')")
                     assert page.locator("#sc").input_value() == "60"
                     page.evaluate("Object.keys(themes).forEach(theme)")
@@ -179,6 +206,11 @@ def run():
                         )
                         == "{}"
                     )
+                    manual = page.evaluate("localStorage.getItem('manual42')")
+                    assert page.evaluate(
+                        """()=>{try{restoreManual5('{}')}catch{return true}}"""
+                    )
+                    assert page.evaluate("localStorage.getItem('manual42')") == manual
                     worker = root_site / "sw.js"
                     oldtime = worker.stat().st_mtime
                     worker.write_text(worker.read_text() + f"\n// revision {width}\n")
@@ -188,6 +220,12 @@ def run():
                             "navigator.serviceWorker.ready.then(r=>{r.update()})"
                         )
                     page.wait_for_selector(".health5")
+                    assert page.evaluate("localStorage.getItem('manual42')") == manual
+                    page.evaluate(
+                        "raw=>{localStorage.removeItem('manual42');restoreManual5(raw)}",
+                        manual,
+                    )
+                    assert page.evaluate("localStorage.getItem('manual42')") == manual
                     ctx.set_offline(True)
                     page.reload()
                     page.wait_for_selector(".health5")

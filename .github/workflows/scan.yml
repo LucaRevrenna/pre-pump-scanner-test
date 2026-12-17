@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scan:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.ENABLE_SCANS != '0')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.ENABLE_SCANS == '1')
     runs-on: ubuntu-latest
     timeout-minutes: 110
     steps:
@@ -66,13 +66,15 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           APP_URL: ${{ vars.APP_URL }}
       - run: python storage.py
-        if: vars.ENABLE_PAGES != '0'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        if: vars.ENABLE_PAGES == '1'
       - uses: actions/upload-pages-artifact@v4
-        if: vars.ENABLE_PAGES != '0'
+        if: vars.ENABLE_PAGES == '1'
         with:
           path: .site
   deploy:
-    if: vars.ENABLE_PAGES != '0'
+    if: vars.ENABLE_PAGES == '1'
     needs: scan
     runs-on: ubuntu-latest
     permissions:

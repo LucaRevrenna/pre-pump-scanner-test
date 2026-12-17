@@ -16,3 +16,7 @@ Le motivazioni, i risultati prima e dopo e i limiti sono in AUDIT_5.md e TESTING
 ## 5.0 · Riesame preoperativo
 
 Trasporto Yahoo e quarantena, ripresa dei lotti, controlli del workflow, split, sessioni del replay deduplicate, confronto prospettico e notizie IT/EN. Esportazioni, controllo della PWA e test di scala su copie. Pesi e soglie di selezione invariati. [Audit](reports/audit.md).
+
+## 5.0 · Preparazione al collaudo
+
+Replay incrementale e archivio orario, basi condivise, frazioni e rettifiche multiple, costi netti delle coorti, recupero oltre 24 ore, esportazione compatta e gzip, comandi JS senza script inline e ripristino manuale locale. Scansioni, pubblicazione, watchdog e push richiedono attivazione esplicita. [Istruzioni](COLLAUDO.md).

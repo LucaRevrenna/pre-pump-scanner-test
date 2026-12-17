@@ -87,6 +87,8 @@ def update(
 
             if p.get("status", "").startswith("Quarantena") and not q.get("splits"):
                 continue
+            if p.get("status", "").startswith("Quarantena cambio"):
+                continue
             if not reconcile_split(p, q):
                 p["status"] = "Quarantena split: base prezzo non verificabile"
                 continue
@@ -296,7 +298,12 @@ def main():
     streams = {}
     fx = {}
     errors = []
-    load_ledger(state)
+    load_ledger(
+        state,
+        recent_from=(dt.datetime.fromisoformat(now) - dt.timedelta(days=35))
+        .date()
+        .isoformat(),
+    )
     from identity import identify
 
     symbols.update(
@@ -350,6 +357,9 @@ def main():
             if not math.isfinite(price) or price <= 0:
                 raise ValueError("prezzo")
             daily = t.history(period="1y", auto_adjust=False, actions=True)
+            from upgrades44 import split_evidence
+
+            evidence = split_evidence(daily)
             quotes[s] = {
                 "eur": price,
                 "raw": float(a.Close),
@@ -416,6 +426,16 @@ def main():
                 streams[s].append(
                     {
                         **quotes[s],
+                        "split_basis": {
+                            day: v
+                            for day, v in evidence.items()
+                            if day <= str(idx.date())
+                        },
+                        "splits": {
+                            day: v
+                            for day, v in quotes[s]["splits"].items()
+                            if day <= str(idx.date())
+                        },
                         "minutes": detail,
                         "gap": gap,
                         "time": end,
@@ -461,7 +481,6 @@ def main():
     from storage import archive
 
     paper = d["paper"]
-    prior_hash = state.get("ledger_hash")
     persist_ledger(paper)
     paper["reliability"] = (
         "Da verificare" if errors or paper.get("legacy_review") else "Simulazione"
@@ -475,11 +494,8 @@ def main():
     )
     sync_portfolio_history(d, streams)
     save(path, d)
-    # Only remove the superseded generated checkpoint after the new state is durable.
-    if prior_hash and prior_hash != paper["ledger_hash"]:
-        (Path("archive/v5") / ("replay-" + prior_hash + ".json.gz")).unlink(
-            missing_ok=True
-        )
+    # Superseded manifests remain restorable from the corresponding Git commit.
+    # Do not discard any checkpoint still referenced by an archived book.
 
 
 def legacy_audit(state):
@@ -534,11 +550,30 @@ def replay(state, streams, signals, now, cfg):
             "revisions": [],
         }
     else:
-        ledger = deepcopy(ledger)
+        # Bars are immutable. Copy only slots receiving a new observation.
+        ledger = {
+            **ledger,
+            "bars": ledger["bars"].copy(),
+            "rules": ledger["rules"].copy(),
+            "sessions": deepcopy(ledger.get("sessions", {})),
+            "signals": ledger["signals"].copy(),
+            "revisions": list(ledger["revisions"]),
+            "config_history": deepcopy(ledger.get("config_history", {"": cfg})),
+        }
+    cache = ledger.pop("resume", None)
+    cutoff = utc(now)
+    if cache and (cache["through"] > cutoff or cache.get("format") != 1):
+        cache = None
     versions = ledger.setdefault("config_history", {"": deepcopy(cfg)})
     if versions[max(versions)] != cfg:
         versions[utc(now)] = deepcopy(cfg)
     for h in signals:
+        if (
+            cache
+            and key(h) not in ledger["signals"]
+            and utc(h["proposed"]) < cache["through"]
+        ):
+            cache = None
         ledger["signals"].setdefault(
             key(h),
             {
@@ -562,16 +597,23 @@ def replay(state, streams, signals, now, cfg):
             t = utc(q["time"])
             if not ledger["floor"] < t <= utc(now):
                 continue
+            if ledger.get("cold") and t[:10] <= max(ledger["cold"])[:10]:
+                restore_chunks(ledger, ledger.pop("cold"))
             slot = ledger["bars"].setdefault(t, {})
             old = slot.get(s)
             if old and (not old.get("unsafe") or q.get("unsafe")):
                 continue
+            if cache and t <= cache["through"]:
+                cache = None
+            slot = ledger["bars"][t] = slot.copy()
             if old and old != q:
                 ledger["revisions"].append([s, old])
             slot[s] = deepcopy(q)
             if "dates" in slot[s]:
                 sessions = ledger.setdefault("sessions", {}).setdefault(s, {})
                 for day in slot[s].pop("dates"):
+                    if cache and day not in sessions and day <= cache["through"][:10]:
+                        cache = None
                     sessions[day] = True
             for field in ("time", "start"):
                 if field in q:
@@ -580,14 +622,18 @@ def replay(state, streams, signals, now, cfg):
             ledger["rules"].setdefault(
                 t, ledger["config_history"][max(prior)] if prior else deepcopy(cfg)
             )
-    state = deepcopy(ledger["base"])
+    if ledger.get("cold") and not cache:
+        # Late corrections require the complete input, never a partial replay.
+        restore_chunks(ledger, ledger.pop("cold"))
+    through = cache["through"] if cache else ""
+    state = deepcopy(cache["snapshot"] if cache else ledger["base"])
     ordered = sorted(
         ledger["signals"].values(),
         key=lambda h: (utc(h["proposed"]), -(h.get("score") or 0), h["symbol"]),
     )
-    for t, quotes in sorted(ledger["bars"].items()):
-        if t > utc(now):
-            break
+    for t in sorted(t for t in ledger["bars"] if through < t <= cutoff):
+        quotes = ledger["bars"][t]
+        through = t
         settings = ledger["rules"][t]
         opts = {k: settings[k] for k in DEFAULT}
         stamp = instant(t).isoformat()
@@ -613,6 +659,8 @@ def replay(state, streams, signals, now, cfg):
         state.setdefault("bar_cursors", {}).update(
             {s: stamp for s, q in quotes.items() if not q.get("unsafe")}
         )
+    if through:
+        ledger["resume"] = dict(format=1, through=through, snapshot=deepcopy(state))
     if not state.get("books"):
         state = update({}, {}, [], now, **{k: cfg[k] for k in DEFAULT})
     state["ledger"] = ledger
@@ -626,9 +674,24 @@ def persist_ledger(state):
     ledger = state["ledger"].copy()
     chunks = {}
     for t, bars in ledger.pop("bars").items():
-        chunks.setdefault(t[:10], {})[t] = [bars, ledger["rules"][t]]
+        chunks.setdefault(t[:13], {})[t] = [bars, ledger["rules"][t]]
     ledger.pop("rules")
-    ledger["chunks"] = {}
+    ledger["chunks"] = ledger.pop("cold", {}).copy()
+    if "base" in ledger:
+        frozen = json.dumps(
+            ledger.pop("base"), sort_keys=True, allow_nan=False, separators=(",", ":")
+        ).encode()
+        key = hashlib.sha256(frozen).hexdigest()
+        path = Path("archive/v5/bases") / (key + ".json.gz")
+        if not path.exists():
+            atomic(path, gzip.compress(frozen, mtime=0))
+        ledger["base_hash"] = key
+    if "resume" in ledger:
+        resume = ledger["resume"].copy()
+        snapshot = resume["snapshot"].copy()
+        resume["books_hash"] = books_hash(snapshot.pop("books"))
+        resume["snapshot"] = snapshot
+        ledger["resume"] = resume
     for day, rows in chunks.items():
         encoded = json.dumps(
             rows, sort_keys=True, allow_nan=False, separators=(",", ":")
@@ -650,7 +713,17 @@ def persist_ledger(state):
     state["ledger_hash"] = digest
 
 
-def load_ledger(state):
+def books_hash(books):
+    import hashlib
+
+    return hashlib.sha256(
+        json.dumps(
+            books, sort_keys=True, allow_nan=False, separators=(",", ":")
+        ).encode()
+    ).hexdigest()
+
+
+def load_ledger(state, recent_from=None):
     import gzip, hashlib
 
     if state.get("ledger_hash"):
@@ -662,20 +735,49 @@ def load_ledger(state):
         if hashlib.sha256(raw).hexdigest() != state["ledger_hash"]:
             raise ValueError("Checkpoint incoerente")
         ledger = json.loads(raw)
+        if "base_hash" in ledger:
+            key = ledger.pop("base_hash")
+            frozen = gzip.decompress(
+                (Path("archive/v5/bases") / (key + ".json.gz")).read_bytes()
+            )
+            if hashlib.sha256(frozen).hexdigest() != key:
+                raise ValueError("Base replay corrotta")
+            ledger["base"] = json.loads(frozen)
+        resume = ledger.get("resume")
+        if resume and resume.get("books_hash"):
+            if resume.pop("books_hash") == books_hash(state.get("books")):
+                resume["snapshot"]["books"] = state["books"]
+            else:
+                ledger.pop("resume")
         if "chunks" in ledger:
             ledger.update(bars={}, rules={})
-            for day, key in ledger.pop("chunks").items():
-                raw = gzip.decompress(
-                    (Path("archive/v5/sessions") / (key + ".json.gz")).read_bytes()
-                )
-                if hashlib.sha256(raw).hexdigest() != key:
-                    raise ValueError("Sessione corrotta")
-                for t, (bars, rule) in json.loads(raw).items():
-                    if t[:10] != day:
-                        raise ValueError("Sessione incoerente")
-                    ledger["bars"][t] = bars
-                    ledger["rules"][t] = rule
+            chunks = ledger.pop("chunks")
+            if (
+                recent_from
+                and ledger.get("resume")
+                and ledger["resume"]["through"][:10] >= recent_from
+            ):
+                ledger["cold"] = {
+                    k: chunks.pop(k) for k in list(chunks) if k[:10] < recent_from
+                }
+            restore_chunks(ledger, chunks)
         state["ledger"] = ledger
+
+
+def restore_chunks(ledger, chunks):
+    import gzip, hashlib
+
+    for day, key in chunks.items():
+        raw = gzip.decompress(
+            (Path("archive/v5/sessions") / (key + ".json.gz")).read_bytes()
+        )
+        if hashlib.sha256(raw).hexdigest() != key:
+            raise ValueError("Sessione corrotta")
+        for t, (bars, rule) in json.loads(raw).items():
+            if len(day) not in (10, 13) or t[: len(day)] != day:
+                raise ValueError("Sessione incoerente")
+            ledger["bars"][t] = bars
+            ledger["rules"][t] = rule
 
 
 if __name__ == "__main__":

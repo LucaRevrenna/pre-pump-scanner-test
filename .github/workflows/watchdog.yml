@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   health:
-    if: github.ref == 'refs/heads/main' && vars.ENABLE_WATCHDOG != '0' && vars.ENABLE_SCANS != '0'
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_WATCHDOG == '1' && vars.ENABLE_SCANS == '1'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

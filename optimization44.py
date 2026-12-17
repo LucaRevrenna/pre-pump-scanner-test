@@ -19,6 +19,8 @@ def record(root=Path(".")):
         ".github/workflows/scan.yml",
         "docs/index.html",
         "docs/app5.js",
+        "docs/base.js",
+        "docs/actions.js",
         "docs/extra.js",
         "docs/mobile43.js",
         "docs/sw.js",

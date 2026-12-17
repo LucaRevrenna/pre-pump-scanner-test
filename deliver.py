@@ -1,7 +1,7 @@
 """Only the production workflow may dispatch persisted events."""
 
 import json, os, subprocess
-from antispam421 import drain
+from antispam421 import drain, enabled
 from storage import save
 from pathlib import Path
 
@@ -24,6 +24,8 @@ if (
     and os.getenv("GITHUB_ACTIONS") == "true"
     and os.getenv("ENABLE_PUSH") == "1"
 ):
+    if not enabled():
+        raise SystemExit("Configurazione ntfy non valida")
     data = json.loads(P.read_text())
     drain(data, checkpoint=checkpoint)
     if data != json.loads(P.read_text()):

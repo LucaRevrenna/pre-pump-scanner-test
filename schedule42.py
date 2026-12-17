@@ -51,9 +51,10 @@ PATH = Path("docs/data.json")
 HOURS = ((8, 7), (16, 30), (23, 7))
 
 
-def windows(now):
+def windows(now, since=None):
     local = now.astimezone(ROME)
-    for offset in range(-1, 5):
+    start = (since.astimezone(ROME).date() - local.date()).days if since else -1
+    for offset in range(start, 5):
         day = local + timedelta(days=offset)
         if day.weekday() < 5:
             for h, m in HOURS:
@@ -65,16 +66,32 @@ def due(now, data):
     valid = status.get("last_success") or (
         status.get("updated") if status.get("success") else None
     )
-    return [
-        w
-        for w in windows(now)
-        if now - timedelta(hours=24) < w <= now
-        and (
-            status.get("incomplete_broad")
-            or not valid
-            or datetime.fromisoformat(valid) < w
+    # Never infer historical proposals. Recover with ONE current scan.
+    anchor = status.get("last_complete") if status.get("incomplete_broad") else valid
+    anchor = anchor or status.get("recovery_since")
+    since = datetime.fromisoformat(anchor) if anchor else now - timedelta(hours=24)
+    return [w for w in windows(now, since) if since < w <= now]
+
+
+def record_slots(data, slots, now):
+    status = data["deep_status"]
+    success = status.get("status") in ("normale", "parziale") and not status.get(
+        "incomplete_broad"
+    )
+    if success:
+        status["last_complete"] = status.get("last_success", now.isoformat())
+        status.pop("recovery_since", None)
+    elif slots:
+        status["recovery_since"] = (min(slots) - timedelta(seconds=1)).isoformat()
+    for slot in slots:
+        delayed = (now - slot).total_seconds() > 3600 or len(slots) > 1
+        data.setdefault("windows", {})[slot.isoformat()] = dict(
+            attempt=now.isoformat(),
+            status=status["status"],
+            recovered=success and delayed,
+            observation=status.get("last_success") if success else None,
+            mode="scansione corrente aggregata" if delayed else "ordinaria",
         )
-    ]
 
 
 def main():
@@ -135,6 +152,10 @@ def main():
             data.setdefault("deep_status", {}).update(
                 incomplete_broad=True, status="fallita", last_attempt=now.isoformat()
             )
+            status = data["deep_status"]
+            if status.get("last_success"):
+                status.setdefault("last_complete", status["last_success"])
+            record_slots(data, slots, now)
             save(PATH, data)
             continue
         if (
@@ -176,25 +197,8 @@ def main():
                 data.setdefault("deep_status", {}).update(
                     status="fallita", last_attempt=now.isoformat()
                 )
-        if (
-            job == "run"
-            and "broad" in jobs
-            and (
-                not data.get("broad_status", {}).get("count")
-                or any(
-                    e["job"] == "broad" and e["time"] == now.isoformat()
-                    for e in data.get("job_errors", [])
-                )
-            )
-        ):
-            data["deep_status"]["incomplete_broad"] = True
         if job == "run":
-            for w in slots:
-                data.setdefault("windows", {})[w.isoformat()] = {
-                    "attempt": now.isoformat(),
-                    "status": data["deep_status"]["status"],
-                    "recovered": len(slots) > 1,
-                }
+            record_slots(data, slots, now)
         save(PATH, data)
     archive(
         "jobs",

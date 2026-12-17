@@ -26,7 +26,13 @@ def main():
     data_path = Path("docs/data.json")
     data = json.loads(data_path.read_text()) if data_path.exists() else {}
     cohorts = data.get("cohorts", {})
-    tracking = {s for b in cohorts.values() for s, x in b.items() if "hit" not in x}
+    fx_cache = {}
+    tracking = {
+        s
+        for b in cohorts.values()
+        for s, x in b.items()
+        if "hit" not in x or x.get("execution") == "cambio mancante"
+    }
     rows = []
     errors = []
     count = 0
@@ -75,6 +81,7 @@ def main():
                                 bars,
                                 bad,
                                 datetime.datetime.now(datetime.timezone.utc),
+                                fx_cache,
                             )
                         except (ValueError, KeyError, IndexError) as exc:
                             errors.append(f"Coorti {s}: {type(exc).__name__}")

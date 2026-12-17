@@ -1,5 +1,7 @@
 # PRE-PUMP SCANNER 5.0
 
+[Collaudo del solo repository di test](COLLAUDO.md) · [Riesame mirato](reports/preinstall.md)
+
 Branch di sviluppo per il monitoraggio sperimentale di azioni internazionali. Nessun collegamento a broker o ordine reale. Il ramo operativo rimane separato. Leggere [limiti](KNOWN_ISSUES.md) e [checklist](ACCEPTANCE_CHECKLIST.md) prima di un rilascio.
 
 ## Installazione locale
@@ -30,7 +32,7 @@ In Ottimizza algoritmo scaricare il JSON, esaminarlo, copiare il prompt breve e 
 
 1. Controllare PR, CI, archivio, costi e limiti del piano gratuito. La pubblicazione va sospesa se il piano richiede spesa. Verificare che GitHub Pages usi GitHub Actions e che i permessi di scrittura siano limitati al processo autorizzato.
 2. Sospendere temporaneamente le scansioni e creare un nuovo backup della punta operativa e dei dati browser. Confrontare main corrente con la base del branch. Conservare i JSON aggiornati di main e l'eventuale registro di replay corrispondente. Non ripristinare file vecchi sopra lo stato corrente.
-3. Provare la migrazione in copia, completare i controlli in ROADMAP.md, verificare gli esiti e ottenere l'approvazione esplicita. Solo allora integrare il codice. Un merge attiva le pianificazioni nella versione risultante. Non configurare NTFY_TOPIC durante le prove senza notifiche.
+3. Provare la migrazione in copia, completare i controlli in ROADMAP.md, verificare gli esiti e ottenere l'approvazione esplicita. Solo allora integrare il codice. Le pianificazioni richiedono ENABLE_SCANS=1. Non configurare NTFY_TOPIC durante le prove senza notifiche.
 4. Dopo l'attivazione approvata osservare l'esecuzione di ogni finestra, gli errori, il watchdog e il confronto tra l'artefatto filtrato e la dashboard. Verificare l'installazione su Android. Attivare le consegne solo dopo verifica delle code e autorizzazione.
 
 ## Ripristino

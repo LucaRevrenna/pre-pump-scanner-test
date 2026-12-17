@@ -39,18 +39,18 @@ function manualQuote5(s) {
   )
     return r;
 }
-function safeFile5(obj) {
+function safeFile5(obj, space = 2) {
   return JSON.stringify(
     obj,
     (k, v) =>
-      /secret|password|token|topic|cookie|authorization|outbox|notification_guard|credential/i.test(
+      /secret|password|token|topic|cookie|authorization|outbox|notification_guard|credential|api[_-]?key|private[_-]?key|webhook|sec_user_agent/i.test(
         k,
       )
         ? undefined
         : typeof v === "string"
           ? v.replace(/https?:\/\/ntfy\.sh\/\S+/gi, "[redacted]")
           : v,
-    2,
+    space,
   );
 }
 function download5(file) {
@@ -62,7 +62,7 @@ function download5(file) {
 }
 function file5(obj, name) {
   return new File(
-    [safeFile5(obj ?? null)],
+    [safeFile5(obj ?? null, 0)],
     "PRE-PUMP-5.0-" +
       name +
       "-" +
@@ -179,8 +179,7 @@ function health5(m) {
     card.append("Qualificati secondari · " + data.secondary.join(", "));
   m.prepend(card);
 }
-const previousShow5 = show;
-show = function (p) {
+function show(p) {
   const min = data.thresholds?.min_score ?? 60;
   if (!get("filterVersion5", false)) {
     if (filters.score === 65 && !filters.only && filters.rv === 3)
@@ -190,7 +189,20 @@ show = function (p) {
   }
   filters.score = Math.max(min, Number(filters.score) || min);
   filters.rv = Math.max(data.thresholds?.rvol ?? 3, Number(filters.rv) || 3);
-  previousShow5(p);
+  for (const render of [
+    renderPortfoliosAndHistory,
+    renderMonitoring,
+    renderValidation,
+    renderSearch,
+    renderStrategies,
+    renderModels,
+    renderRules,
+    renderMobile,
+    renderOpportunities,
+    renderSharing,
+    renderJournal,
+  ])
+    render(p);
   const m = $("main");
   if (p === "scan") health5(m);
   if (p === "settings") {
@@ -245,6 +257,21 @@ show = function (p) {
     }
   }
   if (p === "paper") {
+    if (localStorage.getItem("manual42") === null) {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".json";
+      input.addEventListener("change", async () => {
+        if (!input.files.length) return;
+        try {
+          restoreManual5(await input.files[0].text());
+          show("paper");
+        } catch (e) {
+          alert("Ripristino annullato: " + e.message);
+        }
+      });
+      button5(m, "Ripristina manuale da JSON", () => input.click());
+    }
     const books = data.paper?.books || {};
     const warn = document.createElement("p");
     warn.textContent =
@@ -339,6 +366,20 @@ show = function (p) {
           "analisi",
         );
       button5(a, "Scarica file per ChatGPT", () => download5(build()));
+      if (typeof CompressionStream !== "undefined") {
+        button5(a, "Scarica archivio completo compresso", async () => {
+          const file = build();
+          const stream = file
+            .stream()
+            .pipeThrough(new CompressionStream("gzip"));
+          const compressed = await new Response(stream).blob();
+          download5(
+            new File([compressed], file.name + ".gz", {
+              type: "application/gzip",
+            }),
+          );
+        });
+      }
       button5(a, "Condividi file", () => sendFile5(build()));
       button5(a, "Copia prompt breve", async () => {
         try {
@@ -375,7 +416,7 @@ show = function (p) {
       d.append(a);
     }
   }
-};
+}
 const style5 = document.createElement("style");
 style5.textContent =
   "*{box-sizing:border-box}body{overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere}article,details,button,input,select,textarea,svg{max-width:100%}button{margin:3px;min-height:44px}summary{cursor:pointer;padding:12px 0;font-weight:600}details{overflow:auto}article.health5{border-left:5px solid var(--accent)}@media(max-width:600px){body{padding:10px}h1{font-size:1.35rem}nav{display:grid;grid-template-columns:1fr 1fr}nav button{margin:0}.share43{grid-template-columns:1fr}article{padding:10px}table{font-size:12px}}";
@@ -443,4 +484,32 @@ function trades5(books) {
     }
   }
   return trades;
+}
+
+// Restoration is local only, and never replaces an existing portfolio.
+function restoreManual5(raw) {
+  if (localStorage.getItem("manual42") !== null)
+    throw Error("Portafoglio già presente");
+  const b = JSON.parse(raw);
+  if (
+    !b ||
+    !Number.isFinite(b.cash) ||
+    b.cash < 0 ||
+    !b.open ||
+    Array.isArray(b.open) ||
+    typeof b.open !== "object" ||
+    !Array.isArray(b.closed)
+  )
+    throw Error("Backup non valido");
+  for (const [s, x] of [
+    ...Object.entries(b.open),
+    ...b.closed.map((t) => [t.symbol, t]),
+  ]) {
+    if (
+      !/^[A-Z0-9][A-Z0-9.-]{0,20}$/.test(s) ||
+      ![x.cost, x.qty].every((n) => Number.isFinite(n) && n > 0)
+    )
+      throw Error("Operazione non valida");
+  }
+  save("manual42", b);
 }

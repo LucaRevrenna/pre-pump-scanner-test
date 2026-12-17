@@ -97,7 +97,7 @@ def public(obj):
             k: public(v)
             for k, v in obj.items()
             if not re.search(
-                "token|secret|password|credential|topic|cookie|authorization|notification_guard|outbox",
+                "token|secret|password|credential|topic|cookie|authorization|notification_guard|outbox|api[_-]?key|private[_-]?key|sec_user_agent|webhook|manual42|optimization43log",
                 k,
                 re.I,
             )
@@ -107,7 +107,12 @@ def public(obj):
     if isinstance(obj, str):
         if topic:
             obj = obj.replace(topic, "[redacted]")
-        return re.sub(r"https?://ntfy.sh/\S+", "[redacted]", obj)
+        return re.sub(
+            r"https?://ntfy[.]sh/\S+|Bearer\s+\S+|github_pat_\w+|gh[pousr]_\w+|https?://[^/\s]+@\S+|[\w.+-]+@[\w.-]+[.]\w+",
+            "[redacted]",
+            obj,
+            flags=re.I,
+        )
     return obj
 
 
@@ -119,7 +124,20 @@ def publish_tree():
         raise FileExistsError(root)
     root.mkdir()
     for path in Path("docs").iterdir():
-        if path.suffix in (".js", ".html", ".png") or path.name == "manifest.json":
+        if path.is_symlink():
+            raise ValueError("Link simbolico in docs")
+        if path.name in {
+            "base.js",
+            "actions.js",
+            "extra.js",
+            "mobile43.js",
+            "app5.js",
+            "sw.js",
+            "index.html",
+            "icon192.png",
+            "icon512.png",
+            "manifest.json",
+        }:
             shutil.copy(path, root)
         elif path.name in (
             "data.json",
