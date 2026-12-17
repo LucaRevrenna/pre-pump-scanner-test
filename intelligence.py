@@ -223,10 +223,6 @@ def enrich(rows):
 
     pool = archive([e for r in rows for e in r.pop("_events", [])])
     validate(pool)
-    ranked = sorted(
-        [r for r in rows if r["signal"]], key=lambda r: r["score"], reverse=True
-    )[:50]
-    ids = {r["symbol"] for r in ranked}
     from ml42 import fit
 
     models, validation = fit(pool, min((r["date"] for r in rows), default="0000"))
@@ -253,7 +249,12 @@ def enrich(rows):
                 except Exception as exc:
                     status = "prediction_error"
                     print(f"ML skipped: {r['symbol']} {k} ({type(exc).__name__})")
-        r["ml"] = {"validation": validation, "prob": probs, "status": status}
+        r["ml"] = {
+            "experimental": True,
+            "validation": validation,
+            "prob": probs,
+            "status": status,
+        }
         r["technical_score"] = r["score"]
         r["comparison"] = compare(r, pool)
         r["news"] = (

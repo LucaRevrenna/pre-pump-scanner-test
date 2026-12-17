@@ -139,6 +139,13 @@ def summary(d):
         )
     mature = [h for h in d["history"] if h.get("result90") is not None]
     return dict(
+        opportunities={
+            k: sum(
+                x.get("category") == k
+                for x in d.get("monitor", {}).get("missed_archive", {}).values()
+            )
+            for k in ("intercettata", "mancata", "non_monitorata")
+        },
         strategies=stats,
         top3_n=len(mature),
         top3_precision=(

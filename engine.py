@@ -50,7 +50,13 @@ def analyze(symbol, rv=3, change=12):
 
     identity = identify(symbol)
     d = ticker.history(period="15y", auto_adjust=False, actions=True)
-    d, quality_bad = checked_recent(yf.complete(d, identity["exchange_code"]))
+    d = yf.complete(d, identity["exchange_code"])
+    missing = d.iloc[-1][["Open", "High", "Low", "Close", "Volume"]].isna()
+    if missing.any():
+        raise ValueError(
+            f"OHLCV {d.index[-1].date()}: dati assenti {', '.join(missing.index[missing])}"
+        )
+    d, quality_bad = checked_recent(d)
     latest = float(d.Close.iloc[-1])
     latest_date = str(d.index[-1].date())
     if len(d) < 40:

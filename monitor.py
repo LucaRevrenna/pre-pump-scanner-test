@@ -120,7 +120,7 @@ def main():
 
         local = now.astimezone(ZoneInfo("Europe/Rome"))
         key = local.date().isoformat()
-        if local.weekday() == 6 and local.hour >= 18 and m.get("report_sent") != key:
+        if local.weekday() == 6 and local.hour >= 18 and m.get("report_queued") != key:
             report = {
                 "date": key,
                 "history": d.get("history", []),

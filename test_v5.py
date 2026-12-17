@@ -400,3 +400,115 @@ class Isolated(unittest.TestCase):
         self.assertEqual(d["deep_status"]["errors"], 145)
         self.assertEqual(d["rows"], [{"symbol": "A"}])
         self.assertFalse(json.loads(Path("docs/quarantine433.json").read_text()))
+
+    def test_schedule_failure(self):
+        import schedule42, subprocess
+
+        save(
+            "docs/data.json",
+            dict(
+                rows=[dict(symbol="X")],
+                history=[],
+                deep_status=dict(success=1, updated=t("10:00")),
+            ),
+        )
+        with patch.dict(
+            os.environ, dict(SCAN_EVENT="workflow_dispatch", SCAN_CRON="")
+        ), patch(
+            "schedule42.subprocess.run",
+            return_value=subprocess.CompletedProcess("test", 1),
+        ):
+            schedule42.main()
+        d = json.loads(Path("docs/data.json").read_text())
+        self.assertEqual(d["deep_status"]["status"], "fallita")
+        self.assertEqual(d["rows"][0]["symbol"], "X")
+        self.assertTrue(d["job_errors"])
+        self.assertTrue(d["next_scan"])
+
+    def test_legacy_migration(self):
+        from storage import archive
+        import gzip
+
+        old = json.loads((Path(__file__).parent / "docs/data.json").read_text())
+        p = Path("docs/data.json")
+        p.write_text(json.dumps(old))
+        before = json.loads(p.read_text())
+        old["release"] = "5.0"
+        old.pop("schema5", None)
+        before.pop("schema5", None)
+        p.write_text(json.dumps(before))
+        save(p, old)
+        self.assertEqual(
+            json.loads(
+                gzip.decompress(
+                    next(Path("archive/v5/legacy").rglob("*.gz")).read_bytes()
+                )
+            ),
+            before,
+        )
+        self.assertEqual(json.loads(p.read_text())["paper"], before["paper"])
+
+    def test_backoff(self):
+        with patch("market.time.sleep") as wait:
+            self.assertEqual(
+                request("http", Mock(side_effect=[TimeoutError(), TimeoutError(), 3])),
+                3,
+            )
+            self.assertEqual([x.args[0] for x in wait.call_args_list], [1, 2])
+
+    def test_yahoo_ohlcv(self):
+        import pandas as pd
+        from engine import analyze
+
+        bars = pd.DataFrame(
+            dict(Open=[1.0], High=[1.0], Low=[1.0], Close=[float("nan")], Volume=[100]),
+            index=pd.date_range("2026-12-15", periods=1),
+        )
+        with patch("identity.identify", return_value={"exchange_code": "NMS"}), patch(
+            "market.Ticker"
+        ) as tkr, patch("market.complete", return_value=bars):
+            with self.assertRaisesRegex(ValueError, "Close"):
+                analyze("ABC")
+
+    def test_replay_different_timezones(self):
+        a = bar("11:00", 20)
+        a["time"] = "2026-12-15T12:00:00+01:00"
+        state = replay(
+            {},
+            dict(X=[a, bar("10:00", 10)]),
+            [dict(symbol="X", proposed=t("09:00"))],
+            t("12:00"),
+            DEFAULT,
+        )
+        self.assertEqual(state["books"]["A"]["closed"][0]["exit_time"], t("11:00"))
+
+    def test_news_missing_blocks(self):
+        from intelligence import enrich
+
+        row = dict(
+            symbol="ABC",
+            date="2026-12-15",
+            _events=[],
+            _vector=[1] * 5,
+            signal=True,
+            score=100,
+        )
+        with patch("archive42.validate"), patch(
+            "intelligence.compare", return_value=dict(sufficient=True, prob={"20": 90})
+        ), patch(
+            "intelligence.news",
+            return_value=dict(status="unavailable", score=0, items=[]),
+        ):
+            self.assertFalse(enrich([row])[0]["qualified"])
+
+    def test_swiss(self):
+        from market import calendar
+
+        self.assertEqual(calendar("EBS").name, "XSWX")
+
+    def test_replay_recovered_unsafe(self):
+        streams = dict(X=[dict(bar("10:00", 10), unsafe=True), bar("11:00", 12)])
+        h = [dict(symbol="X", proposed=t("09:00"))]
+        state = replay({}, streams, h, t("12:00"), DEFAULT)
+        state = replay(state, dict(X=[bar("10:00", 10)]), h, t("12:00"), DEFAULT)
+        self.assertEqual(state["books"]["A"]["closed"][0]["reason"], "Target")

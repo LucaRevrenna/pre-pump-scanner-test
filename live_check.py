@@ -7,6 +7,8 @@ from contextlib import chdir
 
 
 def main():
+    import sys
+
     src = Path(__file__).parent.resolve()
     with tempfile.TemporaryDirectory() as root, chdir(root), patch.dict(
         os.environ,
@@ -20,6 +22,10 @@ def main():
             FAVORITES="",
         ),
     ):
+        if "--wide" in sys.argv:
+            os.environ[
+                "SYMBOLS"
+            ] += ",SAP.DE,OR.PA,RY.TO,ASML.AS,NESN.SW,9984.T,PLS.AX,1211.HK,AZN.L,GME,AMC,LUNR"
         shutil.copytree(src / "docs", "docs")
         if (src / "archive").exists():
             shutil.copytree(src / "archive", "archive")
@@ -42,10 +48,18 @@ def main():
             catalysts42,
         ):
             module.main()
-            d = json.load(open("docs/data.json"))
+            if module is broad:
+                part = json.loads(Path("docs/candidates.json").read_text())["parts"][
+                    "0"
+                ]
+                print("broad errors", part["errors"])
+
+            d = json.loads(Path("docs/data.json").read_text())
             print(
                 module.__name__,
-                json.load(open("docs/candidates.json")).get("last_attempt"),
+                json.loads(Path("docs/candidates.json").read_text()).get(
+                    "last_attempt"
+                ),
                 len(d["rows"]),
                 d["intraday_status"].get("success"),
                 len(d["paper"]["errors"]),

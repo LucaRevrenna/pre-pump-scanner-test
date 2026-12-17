@@ -11,15 +11,8 @@ from sync43 import sync_history
 def main():
     p = Path("docs/data.json")
     data = json.loads(p.read_text())
-    mode = os.getenv("MODE", "hourly")
     rows = data.get("rows", [])
-    candidates = Path("docs/candidates.json")
-    parts = (
-        json.loads(candidates.read_text()).get("parts", {})
-        if candidates.exists()
-        else {}
-    )
-    symbols = {r["symbol"] for r in rows[:30] if r.get("signal")}
+    symbols = {r["symbol"] for r in rows[:30]}
     symbols.update(
         s
         for b in data.get("paper", {}).get("books", {}).values()
@@ -28,13 +21,15 @@ def main():
     symbols.update(
         x.strip() for x in os.getenv("FAVORITES", "").split(",") if x.strip()
     )
-    symbols.update(h["symbol"] for h in data.get("history", []) if h.get("symbol"))
+    symbols.update(
+        h["symbol"] for h in data.get("history", [])[-30:] if h.get("symbol")
+    )
     alerts = data.get("intraday_alerts", {})
     snapshots = {}
     skipped = {}
     errors = []
     count = 0
-    pumps = []
+
     candidates_alert = []
     for s in sorted(symbols):
         try:
@@ -80,6 +75,9 @@ def main():
                 **identity,
                 "split_checked": False,
                 "price": float(a.Close),
+                "interval": "1h",
+                "closed": True,
+                "source": "Yahoo Finance",
                 "rvol_hour": rv,
                 "change_hour": change,
                 "timestamp": stamp,
@@ -149,6 +147,9 @@ def main():
         },
     )
     sync_history(data)
+    from storage import archive
+
+    archive("intraday", dict(quotes=snapshots, diagnostics=data["intraday_status"]))
     save(p, data)
 
 

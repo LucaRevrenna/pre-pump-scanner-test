@@ -8,15 +8,35 @@ const age5 = (t) =>
     ? Math.max(0, Math.floor((Date.now() - Date.parse(t)) / 60000)) + " min"
     : "n/d";
 function manualQuote5(s) {
-  const r = [...(data.rows || []), ...(data.history || [])]
-    .filter((x) => x.symbol === s && x.currency === "EUR" && !x.stale)
+  const r = [
+    ...(data.rows || []),
+    ...(data.history || []),
+    data.price_registry?.[s],
+    data.intraday?.[s]
+      ? { ...data.intraday[s], symbol: s, quote_time: data.intraday[s].end }
+      : null,
+  ]
+    .filter(
+      (x) =>
+        x?.symbol === s &&
+        x.currency === "EUR" &&
+        x.classification_verified &&
+        !x.stale &&
+        !x.split_blocked &&
+        (x.latest ?? x.price) > 0,
+    )
     .map((x) => ({
       symbol: s,
       price: x.latest ?? x.price,
       date: x.quote?.time || x.quote_time || x.latest_intraday_time || x.date,
     }))
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
-  if (!offline5 && r && Date.now() - Date.parse(r.date) < 4 * 86400000)
+  if (
+    !offline5 &&
+    r &&
+    Date.parse(r.date) <= Date.now() &&
+    Date.now() - Date.parse(r.date) < 4 * 86400000
+  )
     return r;
 }
 function safeFile5(obj) {
@@ -128,6 +148,7 @@ function health5(m) {
     card.append(p);
   }
   const diag = {
+    broad: data.broad_status,
     deep: h,
     intraday: data.intraday_status,
     paper: data.paper?.errors,
@@ -140,6 +161,10 @@ function health5(m) {
     "diagnostica",
     diag,
   );
+  if (h.incomplete_broad)
+    card.append("Scansione generale incompleta, recupero previsto.");
+  if (data.secondary?.length)
+    card.append("Qualificati secondari · " + data.secondary.join(", "));
   m.prepend(card);
 }
 const previousShow5 = show;

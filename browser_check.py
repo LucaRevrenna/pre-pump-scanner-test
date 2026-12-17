@@ -74,6 +74,22 @@ def run():
                     page.evaluate("show('settings')")
                     assert page.locator("#sc").input_value() == "60"
                     page.evaluate("Object.keys(themes).forEach(theme)")
+                    page.evaluate("""() => {
+                      data.rows=[{...data.history[0],symbol:'SIM',classification_verified:true,currency:'EUR',price:10,quote_time:new Date().toISOString(),latest:null,quote:null,stale:false}];
+                      show('paper');manualBuy42();
+                      if(!get('manual42',{}).open.SIM)throw Error('Acquisto manuale');
+                      data.price_registry={SIM:data.rows[0]};data.rows=[];manualSell42('SIM');
+                      if(get('manual42',{}).closed.length!==1)throw Error('Vendita manuale');
+                      navigator.canShare=()=>true;navigator.share=async x=>window.testShared=x.files[0].name;
+                      return sendFile5(file5({secret:'redact'},'simulazione'))
+                    }""")
+                    assert "simulazione" in page.evaluate("window.testShared")
+                    assert (
+                        page.evaluate(
+                            "safeFile5({secret:'xxx',token:'xxx',topic:'xxx'})"
+                        )
+                        == "{}"
+                    )
                     ctx.set_offline(True)
                     page.reload()
                     page.wait_for_selector(".health5")

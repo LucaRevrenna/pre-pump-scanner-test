@@ -132,6 +132,12 @@ def main():
                 (r for r in rows if r["symbol"] == h["symbol"]),
                 h.get("current_analysis"),
             )
+            if h.get("executable_price") and "result90" not in h:
+                future = d[d.index.strftime("%Y-%m-%d") > h["executable_at"][:10]]
+                if len(future) >= 90:
+                    h["result90"] = bool(
+                        future.High.iloc[:90].max() >= h["executable_price"] * 1.2
+                    )
             if h.get("split_blocked") or not mark(
                 h,
                 latest,
@@ -141,22 +147,12 @@ def main():
                 "1d",
             ):
                 continue
-            if (
-                h.get("executable_price")
-                and not h.get("result90")
-                and "result90" not in h
-            ):
-                future = d[d.index.strftime("%Y-%m-%d") > h["executable_at"][:10]]
-                if len(future) >= 90:
-                    h["result90"] = bool(
-                        future.High.iloc[:90].max() >= h["executable_price"] * 1.2
-                    )
             stage = (
                 "rischio"
                 if h["latest"] < h.get("low", 0)
                 else (
                     "accelerazione"
-                    if h["performance"] >= 20
+                    if (h.get("signal_return") or 0) >= 20
                     else (
                         "conferma"
                         if h["latest"] > h.get("entry", float("inf"))
@@ -219,6 +215,22 @@ def main():
     old["thresholds"] = dict(
         min_score=MIN_SCORE, rvol=3, technical=0.5, news=0.8, analogues=0.3
     )
+    registry = old.setdefault("price_registry", {})
+    for row in rows:
+        symbol = row["symbol"]
+        if row.get("quote_time", "") > registry.get(symbol, {}).get("quote_time", ""):
+            registry[symbol] = {
+                k: row.get(k)
+                for k in (
+                    "symbol",
+                    "price",
+                    "currency",
+                    "quote_time",
+                    "exchange",
+                    "isin",
+                    "classification_verified",
+                )
+            }
     old.update(
         updated=now,
         rows=rows,

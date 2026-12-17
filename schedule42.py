@@ -69,7 +69,11 @@ def due(now, data):
         w
         for w in windows(now)
         if now - timedelta(hours=24) < w <= now
-        and (not valid or datetime.fromisoformat(valid) < w)
+        and (
+            status.get("incomplete_broad")
+            or not valid
+            or datetime.fromisoformat(valid) < w
+        )
     ]
 
 
@@ -102,7 +106,6 @@ def main():
     data = json.loads(PATH.read_text())
     slots = due(now, data)
     if cron.startswith("37 ") and not slots:
-        from market import CODES
 
         opened = False
         for code in ("NMS", "MIL", "LSE", "JPX", "ASX", "HKG", "OSL"):
@@ -133,19 +136,25 @@ def main():
             and cron != "11 3 * * 0"
         ):
             continue
-        result = subprocess.run(
-            [
-                sys.executable,
-                ("postmarket" if job == "postmarket_verify" else job) + ".py",
-            ]
-            + (["verify"] if job == "postmarket_verify" else []),
-            env=env,
-        )
+        try:
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    ("postmarket" if job == "postmarket_verify" else job) + ".py",
+                ]
+                + (["verify"] if job == "postmarket_verify" else []),
+                env=env,
+                timeout=2700 if job == "broad" else 1200,
+            )
+        except subprocess.TimeoutExpired:
+            result = subprocess.CompletedProcess(job, 124)
+
         data = json.loads(PATH.read_text())
         if job == "broad" and not result.returncode:
             attempt = json.loads(Path("docs/candidates.json").read_text()).get(
                 "last_attempt", {}
             )
+            data["broad_status"] = attempt
             if attempt.get("count"):
                 data["next_shard"] = (int(env["SHARD"]) + 1) % 4
         if result.returncode:
@@ -156,6 +165,18 @@ def main():
                 data["deep_status"].update(
                     status="fallita", last_attempt=now.isoformat()
                 )
+        if (
+            job == "run"
+            and "broad" in jobs
+            and (
+                not data.get("broad_status", {}).get("count")
+                or any(
+                    e["job"] == "broad" and e["time"] == now.isoformat()
+                    for e in data.get("job_errors", [])
+                )
+            )
+        ):
+            data["deep_status"]["incomplete_broad"] = True
         if job == "run":
             for w in slots:
                 data.setdefault("windows", {})[w.isoformat()] = {

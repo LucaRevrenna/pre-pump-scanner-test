@@ -22,7 +22,22 @@ def update_missed(data, parts, now):
                 "rvol": r.get("rvol"),
                 "news": r.get("news"),
                 "reasons": r.get("qualification_reasons"),
-                "analysis": r,
+                "analysis": {
+                    k: r.get(k)
+                    for k in (
+                        "price",
+                        "change",
+                        "week",
+                        "rsi",
+                        "obv",
+                        "compression",
+                        "entry",
+                        "technical_score",
+                        "turnover_eur",
+                        "signal",
+                        "exchange_code",
+                    )
+                },
             },
         )
     for part in parts.values():
@@ -35,22 +50,24 @@ def update_missed(data, parts, now):
             end = r["date"]
             if key in archive:
                 continue
-            prior = [
+            from datetime import timedelta
+
+            cutoff = (
+                (datetime.fromisoformat(start) - timedelta(days=3)).date().isoformat()
+            )
+            if r.get("exchange_code"):
+                from market import calendar
+
+                cal = calendar(r["exchange_code"])
+                first = cal.date_to_session(start, direction="previous")
+                cutoff = str(cal.session_offset(first, -3).date())
+            prior = sorted(
                 (t, x)
                 for t, x in evidence.get(s, {}).items()
-                if t[:10] <= start
-                and x.get("date", "")
-                and x["date"] <= start
-                and (
-                    datetime.fromisoformat(start) - datetime.fromisoformat(t[:10])
-                ).days
-                <= 3
-            ]
-            prior = sorted(prior)[-1:]
-            signal = any(
-                h["symbol"] == s and start <= h.get("proposed", "")[:10] < end
-                for h in data.get("history", [])
-            )
+                if cutoff <= t[:10] <= start
+                and x.get("date")
+                and cutoff <= x["date"] <= start
+            )[-1:]
             hits = sorted(
                 [
                     h
@@ -59,6 +76,7 @@ def update_missed(data, parts, now):
                 ],
                 key=lambda h: h["proposed"],
             )
+            signal = bool(hits)
             price = hits[0].get("signal_price") if hits else None
             before = (
                 100 * (price / r["start_price"] - 1)
@@ -76,7 +94,7 @@ def update_missed(data, parts, now):
                     if before is None
                     else (
                         "anticipata"
-                        if before <= 0
+                        if before <= 0 and hits[0].get("proposed", "")[:10] == start
                         else "tempestiva" if before < r["return"] / 2 else "tardiva"
                     )
                 )
@@ -87,7 +105,10 @@ def update_missed(data, parts, now):
                 "intercettata" if signal else "mancata" if prior else "non_monitorata"
             )
             # no new episode for overlapping rolling windows
-            if any(x["symbol"] == s and x["date"] >= start for x in archive.values()):
+            if any(
+                x["symbol"] == s and x["date"] >= start and x.get("start", "") <= end
+                for x in archive.values()
+            ):
                 continue
             archive[key] = {
                 **r,

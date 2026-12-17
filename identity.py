@@ -31,6 +31,7 @@ EXCHANGES = {
     "STO": "OMXSTO",
     "OSL": "OSL",
     "SWX": "SIX",
+    "EBS": "SIX",
 }
 
 

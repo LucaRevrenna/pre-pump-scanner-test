@@ -57,7 +57,7 @@ def main():
                     auto_adjust=False,
                     actions=True,
                     group_by="ticker",
-                    threads=2,
+                    threads=False,
                     progress=False,
                     timeout=15,
                 ),

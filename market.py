@@ -133,6 +133,7 @@ CODES = {
     "TOR": "XTSE",
     "VAN": "XTSE",
     "SWX": "XSWX",
+    "EBS": "XSWX",
     "STO": "XSTO",
     "MCE": "XMAD",
 }

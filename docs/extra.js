@@ -238,7 +238,15 @@ function manualBuy42() {
       Math.max(2.95, Math.min(19, q * r.price * 1.002 * 0.0019));
   if (q < 1 || cost > stake) return;
   b.cash -= cost;
-  b.open[r.symbol] = { qty: q, cost, date: r.date };
+  b.open[r.symbol] = {
+    qty: q,
+    cost,
+    date: r.date,
+    entry: r.price * 1.002,
+    entry_fee: cost - q * r.price * 1.002,
+    time: new Date().toISOString(),
+    currency: "EUR",
+  };
   save("manual42", b);
   show("paper");
 }
@@ -257,6 +265,9 @@ function manualSell42(s) {
     net,
     profit: net - p.cost,
     dateExit: r.date,
+    exit: r.price,
+    exit_fee: gross - net,
+    exit_time: new Date().toISOString(),
   });
   delete b.open[s];
   save("manual42", b);

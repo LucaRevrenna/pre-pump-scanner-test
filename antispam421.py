@@ -146,6 +146,13 @@ def drain(data, send=None, now=None, checkpoint=None):
             "degradata",
         ):
             continue
+        prev = data.get("notification_guard", {}).get(a["channel"] + ":" + a["symbol"])
+        if prev and not (a.get("urgent") and not prev.get("urgent")):
+            wait = int(os.getenv("COOLDOWN_SECONDS", "86400"))
+            retry = dt.datetime.fromisoformat(prev["at"]) + dt.timedelta(seconds=wait)
+            if retry > now:
+                a["retry_after"] = retry.isoformat()
+                continue
         if not os.getenv("NTFY_TOPIC"):
             continue
         a["status"] = "sending"
