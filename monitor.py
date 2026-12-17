@@ -1,3 +1,4 @@
+from storage import save
 """Forward monitoring; observed data only, no retrospective invented signals."""
 import json, datetime as dt, os, statistics, math
 from pathlib import Path
@@ -33,15 +34,15 @@ def main():
    x=yf.Ticker(s).history(period='3mo',auto_adjust=True).Close.dropna(); m['benchmarks'][s]={'date':str(x.index[-1].date()),'return_20':float((x.iloc[-1]/x.iloc[-21]-1)*100)}
   except Exception: pass
  m['diagnostics']={'deep':d.get('deep_status'),'intraday':d.get('intraday_status'),'paper':d.get('paper',{}).get('updated'),'coverage':len(covered)}
- P.write_text(json.dumps(d,allow_nan=False));
+ save(P,d);
  if os.getenv('WEEKLY_REPORT')=='1':
   from zoneinfo import ZoneInfo
   local=now.astimezone(ZoneInfo('Europe/Rome')); key=local.date().isoformat()
   if local.weekday()==6 and local.hour>=18 and m.get('report_sent')!=key:
-   report={'date':key,'history':d.get('history',[]),'paper':d.get('paper',{}),'monitor':m}; Path('docs/weekly-report.json').write_text(json.dumps(report,allow_nan=False))
+   report={'date':key,'history':d.get('history',[]),'paper':d.get('paper',{}),'monitor':m}; save(Path('docs/weekly-report.json'),report)
    if os.getenv('NTFY_TOPIC'):
     try:
      requests.post('https://ntfy.sh/'+os.environ['NTFY_TOPIC'],data='Report settimanale PRE-PUMP disponibile'.encode(),headers={'Click':os.getenv('APP_URL','https://lucarevrenna.github.io/pre-pump-scanner/')},timeout=15).raise_for_status(); m['report_sent']=key
     except requests.RequestException: pass
-   P.write_text(json.dumps(d,allow_nan=False))
+   save(P,d)
 if __name__=='__main__': main()

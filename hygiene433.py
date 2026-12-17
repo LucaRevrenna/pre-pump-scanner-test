@@ -1,3 +1,4 @@
+from storage import save
 import re,json
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
@@ -24,7 +25,7 @@ def record_errors(errors, successes):
   if not any(x in reason.lower() for x in ('404','dati assenti','non verificato','no price data','possibly delisted')): continue
   n=q.get(s,{}).get('count',0)+1
   q[s]={'count':n,'reason':reason,'until':(now+timedelta(days=2 if n>=2 else 0)).isoformat()}
- p.write_text(json.dumps(q))
+ save(p,q)
 
 def valid_isin(s):
  if not isinstance(s,str) or not re.fullmatch(r'[A-Z]{2}[A-Z0-9]{9}[0-9]',s): return False

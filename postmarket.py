@@ -1,3 +1,4 @@
+from storage import save
 """Experimental radar, regular-session observations only; no fabricated probabilities."""
 import json, sys, datetime as dt, math, os, requests
 from pathlib import Path
@@ -32,5 +33,5 @@ def main():
    notify(d,[dict(symbol=r['symbol'],rank=r['rvol'],message=f"{r['symbol']}: RVOL {r['rvol']:.1f}x, variazione {r['change']:.1f}%") for r in selected],channel='postmarket')
   except Exception as e: errors.append('Notifica: '+type(e).__name__)
   radar['signals']=signals[-300:]
- radar.update(rows=rows if verify else sorted(rows,key=lambda r:r['rvol'],reverse=True)[:3],updated=now.isoformat(),errors=errors,mode='verify' if verify else 'scan'); P.write_text(json.dumps(d,allow_nan=False))
+ radar.update(rows=rows if verify else sorted(rows,key=lambda r:r['rvol'],reverse=True)[:3],updated=now.isoformat(),errors=errors,mode='verify' if verify else 'scan'); save(P,d)
 if __name__=='__main__': main()

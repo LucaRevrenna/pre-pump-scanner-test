@@ -1,3 +1,4 @@
+from storage import save
 import datetime as dt,json,math
 from pathlib import Path
 import yfinance as yf
@@ -11,5 +12,5 @@ def main():
     day=dt.date.fromisoformat(str(v)[:10]);
     if day>=today: result.append({'symbol':r['symbol'],'date':str(day),'type':'Risultati attesi','source':'Yahoo Finance','status':'Data indicativa, non confermata'})
   except Exception: continue
- d['catalysts']=sorted(result,key=lambda x:x['date']); d['catalysts_updated']=str(today); p.write_text(json.dumps(d,allow_nan=False))
+ d['catalysts']=sorted(result,key=lambda x:x['date']); d['catalysts_updated']=str(today); save(p,d)
 if __name__=='__main__': main()

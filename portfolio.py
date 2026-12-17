@@ -1,3 +1,4 @@
+from storage import save
 """Forward-only paper portfolios. No broker connection."""
 import json, datetime as dt, math, os
 from pathlib import Path
@@ -77,7 +78,7 @@ def main():
     from config42 import load
     cfg=load(); d['paper']=replay(state,streams,signals,now,cfg);  d['paper']['config']=cfg; d['paper']['started']=start; d['paper']['errors']=errors; d['paper']['updated']=now;
     from sync43 import sync_portfolio_history
-    sync_portfolio_history(d,streams); path.write_text(json.dumps(d,allow_nan=False))
+    sync_portfolio_history(d,streams); save(path,d)
 def replay(state,streams,signals,now,cfg):
     options={k:cfg[k] for k in ('capital','stake','max_positions','max_sessions','entry_expiry_days')}
     options['strategies']=cfg.get('strategies')

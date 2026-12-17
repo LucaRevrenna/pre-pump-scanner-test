@@ -1,3 +1,4 @@
+from storage import save
 import requests, json, os
 from pathlib import Path
 from engine import DEFAULT
@@ -28,5 +29,5 @@ def refresh():
                 if len(quotes)<250: break
         except Exception as e: errors.append(region+': '+str(e))
     symbols.update(x.strip() for x in os.getenv('SYMBOLS','').split(',') if x.strip())
-    out={'symbols':sorted({normalize(s) for s in symbols if not excluded(normalize(s))}),'errors':errors}; p.write_text(json.dumps(out)); return out
+    out={'symbols':sorted({normalize(s) for s in symbols if not excluded(normalize(s))}),'errors':errors}; save(p,out); return out
 if __name__=='__main__': refresh()

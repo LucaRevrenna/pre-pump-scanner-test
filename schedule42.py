@@ -1,3 +1,4 @@
+from storage import save
 import os, subprocess, sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -47,4 +48,4 @@ if __name__=='__main__':
         data=json.loads(p.read_text()); data['release']='4.3.3'; data['optimization_history']=entries
         data['algorithm_config']=entries[-1]['snapshot']['config'] if entries else None
         q=Path('docs/quarantine433.json'); data['quarantine']=json.loads(q.read_text()) if q.exists() else {}
-        p.write_text(json.dumps(data,allow_nan=False))
+        save(p,data)

@@ -1,3 +1,4 @@
+from storage import save
 import json, hashlib
 from pathlib import Path
 from datetime import datetime, timezone
@@ -11,6 +12,6 @@ def record(root=Path('.')):
     payload={'config':config,'code':files}
     if not entries or entries[-1]['snapshot']!=payload:
         entries.append({'time':datetime.now(timezone.utc).isoformat(),'snapshot':payload})
-        path.write_text(json.dumps(entries,indent=2,allow_nan=False))
+        save(path,entries)
     return entries
 if __name__=='__main__': record()
