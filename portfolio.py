@@ -535,7 +535,7 @@ def replay(state, streams, signals, now, cfg):
                 continue
             slot = ledger["bars"].setdefault(t, {})
             old = slot.get(s)
-            if old and not old.get("unsafe"):
+            if old and (not old.get("unsafe") or q.get("unsafe")):
                 continue
             if old and old != q:
                 ledger["revisions"].append([s, old])
@@ -557,6 +557,8 @@ def replay(state, streams, signals, now, cfg):
         key=lambda h: (utc(h["proposed"]), -(h.get("score") or 0), h["symbol"]),
     )
     for t, quotes in sorted(ledger["bars"].items()):
+        if t > utc(now):
+            break
         settings = ledger["rules"][t]
         opts = {k: settings[k] for k in DEFAULT}
         stamp = instant(t).isoformat()

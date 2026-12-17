@@ -137,9 +137,14 @@ def drain(data, send=None, now=None, checkpoint=None):
             group(a) == "new"
             and a["channel"] == "scanner"
             and not any(
-                r["symbol"] == a["symbol"] and r.get("qualified") for r in data["rows"]
+                r["symbol"] == a["symbol"]
+                and r.get("qualified")
+                and (a.get("kind") != "qualificato" or r.get("date") == a.get("date"))
+                for r in data["rows"]
             )
         ):
+            continue
+        if group(a) == "new" and data.get("deep_status", {}).get("incomplete_broad"):
             continue
         if group(a) == "new" and data.get("deep_status", {}).get("status") in (
             "fallita",

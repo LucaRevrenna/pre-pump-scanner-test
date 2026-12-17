@@ -242,6 +242,7 @@
       );
       rows.sort((a, b) => b.score - a.score);
       let target = location.hash.slice(1);
+      let linked = "";
       if (target) {
         let r =
           data.rows.find((x) => x.symbol === target) ||
@@ -255,12 +256,13 @@
           r.classification_verified === true &&
           !rows.some((x) => x.symbol === target)
         )
-          rows.unshift(r);
+          linked = "<h2>Titolo richiesto fuori classifica</h2>" + detail(r);
       }
       m.innerHTML =
+        linked +
         `<h2>${p === "fav" ? "Preferiti" : "TOP 3 – Opportunità"}</h2>` +
         (rows.length
-          ? p === "scan" && !target
+          ? p === "scan"
             ? rows.slice(0, 3).map(detail).join("") +
               (rows.length > 3
                 ? "<details><summary>Altre opportunità</summary>" +

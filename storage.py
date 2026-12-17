@@ -15,7 +15,16 @@ def validate(path, obj):
                 not r.get("symbol") for r in obj[k]
             ):
                 raise ValueError(k)
-        for book in obj.get("paper", {}).get("books", {}).values():
+        for key, book in obj.get("paper", {}).get("books", {}).items():
+            if key not in set("ABCDEFGHIJK"):
+                raise ValueError("Portafoglio sconosciuto")
+            if any(x["qty"] <= 0 or x["last"] <= 0 for x in book["open"].values()):
+                raise ValueError("Posizione non valida")
+            value = book["cash"] + sum(
+                x["qty"] * x["last"] for x in book["open"].values()
+            )
+            if abs(value - book.get("value", value)) > 0.01:
+                raise ValueError("Valore non riconciliato")
             if book["cash"] < -1e-6 or not isinstance(book["open"], dict):
                 raise ValueError("Portafoglio non valido")
     if path.name == "universe.json" and not obj.get("symbols"):

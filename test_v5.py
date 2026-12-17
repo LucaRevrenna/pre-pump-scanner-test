@@ -436,6 +436,7 @@ class Isolated(unittest.TestCase):
         old["release"] = "5.0"
         old.pop("schema5", None)
         before.pop("schema5", None)
+        before["release"] = "4.3.3"
         p.write_text(json.dumps(before))
         save(p, old)
         self.assertEqual(
@@ -512,3 +513,30 @@ class Isolated(unittest.TestCase):
         state = replay({}, streams, h, t("12:00"), DEFAULT)
         state = replay(state, dict(X=[bar("10:00", 10)]), h, t("12:00"), DEFAULT)
         self.assertEqual(state["books"]["A"]["closed"][0]["reason"], "Target")
+
+    def test_book_invariant(self):
+        with self.assertRaisesRegex(ValueError, "riconciliato"):
+            save(
+                "docs/data.json",
+                dict(
+                    history=[],
+                    rows=[],
+                    paper=dict(books=dict(A=dict(cash=100, value=99, open={}))),
+                ),
+            )
+
+    def test_delayed_outbox(self):
+        d = {"rows": [dict(symbol="X", qualified=True, date="2026-12-15")]}
+        enqueue(
+            d, [dict(symbol="X", kind="qualificato", date="2026-12-14", message="x")]
+        )
+        self.assertFalse(drain(d, Mock()))
+
+    def test_replay_cutoff(self):
+        h = [dict(symbol="X", proposed=t("09:00"))]
+        s = replay(
+            {}, dict(X=[bar("10:00", 10), bar("11:00", 15)]), h, t("12:00"), DEFAULT
+        )
+        earlier = replay(s, {}, h, t("10:10"), DEFAULT)
+        self.assertFalse(earlier["books"]["A"]["closed"])
+        self.assertIn("X", earlier["books"]["A"]["open"])
