@@ -129,7 +129,22 @@ def summary(d):
     stats = {}
     for k, b in d.get("paper", {}).get("books", {}).items():
         curve = [b["initial"], *[v for _, v in sorted(b.get("daily", {}).items())]]
+        changes = (
+            np.diff(curve) / np.asarray(curve[:-1])
+            if len(curve) > 1 and min(curve) > 0
+            else []
+        )
         stats[k] = dict(
+            daily_observations=len(changes),
+            daily_volatility=(
+                float(np.std(changes, ddof=1)) if len(changes) > 1 else None
+            ),
+            cost_sensitivity={
+                scenario: sum(
+                    x["scenarios"][scenario] for x in b["closed"] if x.get("scenarios")
+                )
+                for scenario in ("ottimistico", "ordinario", "prudenziale")
+            },
             net=sum(x["profit"] for x in b["closed"]),
             closed=len(b["closed"]),
             daily_drawdown=float(
@@ -148,6 +163,14 @@ def summary(d):
         },
         strategies=stats,
         top3_n=len(mature),
+        top3_failures=[
+            (h["symbol"], h["proposed"]) for h in mature if not h["result90"]
+        ],
+        missed_monitored=[
+            k
+            for k, e in d.get("monitor", {}).get("missed_archive", {}).items()
+            if e.get("category") == "mancata"
+        ],
         top3_precision=(
             sum(h["result90"] for h in mature) / len(mature) if mature else None
         ),

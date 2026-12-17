@@ -255,6 +255,19 @@ def enrich(rows):
             "prob": probs,
             "status": status,
         }
+        peers = [
+            x["week"]
+            for x in rows
+            if x.get("sector")
+            and x.get("sector") == r.get("sector")
+            and x.get("symbol") != r["symbol"]
+            and x.get("date") == r["date"]
+            and x.get("week") is not None
+        ]
+        if peers and "week" in r:
+            r.setdefault("experimental_features", {}).update(
+                peers=len(peers), relative_week=r["week"] - float(np.median(peers))
+            )
         r["technical_score"] = r["score"]
         r["comparison"] = compare(r, pool)
         r["news"] = (

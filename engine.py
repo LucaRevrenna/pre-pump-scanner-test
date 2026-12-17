@@ -23,6 +23,13 @@ def features(d):
             "change": r * 100,
             "week": c.pct_change(5) * 100,
             "turnover": c * v,
+            "momentum20": c.pct_change(20) * 100,
+            "money_flow20": (
+                ((2 * c - d.High - d.Low) / (d.High - d.Low).replace(0, np.nan)) * v
+            )
+            .rolling(20)
+            .sum()
+            / v.rolling(20).sum().replace(0, np.nan),
             "obv": obv.diff(5),
             "rsi": (100 - 100 / (1 + up / dn.replace(0, np.nan)))
             .mask((dn == 0) & (up > 0), 100)
@@ -155,6 +162,18 @@ def analyze(symbol, rv=3, change=12):
         quality_version=VERSION,
         quote_time=yf.close_for(d.index[-1], identity["exchange_code"]).isoformat(),
         turnover_eur=float(a.turnover),
+        experimental_features={
+            "momentum20": float(a.momentum20),
+            "money_flow20": float(a.money_flow20),
+        },
+        quote={
+            "time": yf.close_for(d.index[-1], identity["exchange_code"]).isoformat(),
+            "source": "Yahoo Finance",
+            "market": identity["exchange_code"],
+            "interval": "1d",
+            "currency": identity["currency"],
+            "closed": True,
+        },
         latest_price=latest,
         latest_price_date=latest_date,
         _events=events,

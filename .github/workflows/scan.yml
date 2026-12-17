@@ -60,7 +60,8 @@ jobs:
           git push origin HEAD:main
       - run: python deliver.py
         env:
-          ENABLE_PUSH: '1'
+          ENABLE_PUSH: ${{ vars.ENABLE_PUSH || '0' }}
+          COOLDOWN_SECONDS: ${{ vars.COOLDOWN_SECONDS || '86400' }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           APP_URL: ${{ vars.APP_URL }}
       - run: python storage.py

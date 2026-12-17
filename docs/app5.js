@@ -163,6 +163,15 @@ function health5(m) {
   );
   if (h.incomplete_broad)
     card.append("Scansione generale incompleta, recupero previsto.");
+  const ages = data.rows.map((r) => ({
+    symbol: r.symbol,
+    age: age5(r.quote?.time || r.quote_time),
+    market: r.exchange,
+    source: r.quote?.source,
+    signals: r.experimental_features,
+  }));
+  if (ages.length)
+    disclosure5(card, "Età delle quotazioni e indicatori sperimentali", ages);
   if (data.secondary?.length)
     card.append("Qualificati secondari · " + data.secondary.join(", "));
   m.prepend(card);

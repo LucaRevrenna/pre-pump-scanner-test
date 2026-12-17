@@ -540,3 +540,16 @@ class Isolated(unittest.TestCase):
         earlier = replay(s, {}, h, t("10:10"), DEFAULT)
         self.assertFalse(earlier["books"]["A"]["closed"])
         self.assertIn("X", earlier["books"]["A"]["open"])
+
+    def test_isolated_research(self):
+        import pandas as pd
+        from engine import features
+
+        values = pd.Series(range(10, 31), dtype=float)
+        d = pd.DataFrame(
+            dict(Close=values, High=values + 1, Low=values - 1, Volume=100000)
+        )
+        observed = features(d).iloc[-1]
+        self.assertAlmostEqual(observed.money_flow20, 0)
+        self.assertAlmostEqual(observed.momentum20, 200)
+        self.assertAlmostEqual(observed.rvol, 1)
