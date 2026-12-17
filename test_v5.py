@@ -95,3 +95,28 @@ class Isolated(unittest.TestCase):
     from broad import partition
     self.assertEqual(partition('XYZ',4),partition('XYZ',4))
     self.assertTrue(0<=partition('XYZ',4)<4)
+ def test_windows(self):
+    from schedule42 import due,windows
+    self.assertEqual(len(due(instant(t('23:30')),{'deep_status':{'success':0,'updated':t('23:10')}})),3)
+    self.assertFalse(due(instant(t('23:30')),{'deep_status':{'last_success':t('23:10')}}))
+    self.assertTrue(any(x.hour==23 for x in windows(instant(t('12:00')))))
+ def test_news(self):
+    from intelligence import classify
+    self.assertEqual(classify('Company fails to obtain FDA approval'),'rischio')
+    self.assertEqual(classify('May 10 contract approved'),'catalizzatore possibile')
+ def test_before(self):
+    from validation5 import label,interval,metrics
+    e={'hits':{'20':4},'down':{'10':2}}
+    self.assertEqual(label(e,20,90,True),0);self.assertEqual(label(e,20,90),1)
+    self.assertLess(interval(5,10)[0],50)
+    self.assertGreater(metrics([0,1],[.1,.9],.5)['skill'],0)
+ def test_rare(self):
+    from intelligence import compare
+    events=[dict(symbol=str(i),end='2001',v=[0]*5,hits={str(t):None for t in (10,20,50,100,500,1000)},down={}) for i in range(60)]
+    c=compare(dict(symbol='A',date='2026',_vector=[0]*5),events)
+    self.assertIsNone(c['prob']['500'])
+ def test_early(self):
+    from market import calendar
+    cal=calendar('NMS')
+    self.assertFalse(cal.is_session('2026-12-25'))
+    self.assertEqual(cal.session_close('2026-11-27').tz_convert('America/New_York').hour,13)

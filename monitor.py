@@ -28,6 +28,12 @@ def main():
    if bad.any(): episode['follow_status']='Quarantena: split o dato sospetto'; continue
    follow(episode,{str(i.date()):float(v) for i,v in bars.Close.items() if i.date()<now.date()}); episode['follow_status']='Prezzi giornalieri osservati'
   except Exception: episode['follow_status']='Dati non disponibili'
+ from validation5 import summary
+ from collections import Counter
+ from storage import archive as snapshot
+ m['research']=summary(d)
+ m['exclusion_counts']=dict(Counter(reason for batch in d.get('rejected',{}).values() for row in batch for reason in row['reasons']))
+ snapshot('missed',archive)
  m['covered']=len(covered); m['updated']=now.isoformat(); m['version']='4.3'; m['benchmarks']={}
  for s in ['SPY','URTH']:
   try:
@@ -40,9 +46,10 @@ def main():
   local=now.astimezone(ZoneInfo('Europe/Rome')); key=local.date().isoformat()
   if local.weekday()==6 and local.hour>=18 and m.get('report_sent')!=key:
    report={'date':key,'history':d.get('history',[]),'paper':d.get('paper',{}),'monitor':m}; save(Path('docs/weekly-report.json'),report)
-   if os.getenv('NTFY_TOPIC'):
-    try:
-     requests.post('https://ntfy.sh/'+os.environ['NTFY_TOPIC'],data='Report settimanale PRE-PUMP disponibile'.encode(),headers={'Click':os.getenv('APP_URL','https://lucarevrenna.github.io/pre-pump-scanner/')},timeout=15).raise_for_status(); m['report_sent']=key
-    except requests.RequestException: pass
+   from antispam421 import enqueue
+   from storage import archive
+   archive('weekly',report)
+   enqueue(d,[dict(symbol='REPORT',date=key,kind='report',message='Report settimanale PRE-PUMP disponibile')],channel='weekly')
+   m['report_queued']=key
    save(P,d)
-if __name__=='__main__': main()
+if __name__=='__main__':main()

@@ -20,4 +20,5 @@ def validate(pool):
     out.append({'date':e['date'],'symbol':e['symbol'],'p':c['short']['up']/100,'actual':int((e['hits']['10'] or 999)<=10)})
  else: cutoff=None
  bins=[{'min':i/10,'max':(i+1)/10,'n':len(a),'predicted':sum(x['p'] for x in a)/len(a) if a else None,'observed':sum(x['actual'] for x in a)/len(a) if a else None} for i in range(10) for a in [[x for x in out if min(9,int(x['p']*10))==i]]]
- save(Path('docs/validation42.json'),{'cutoff':cutoff,'n':len(out),'events':len(pool),'brier':sum((x['p']-x['actual'])**2 for x in out)/len(out) if out else None,'bins':bins,'scope':'Technical analogues +10% within 10 sessions; chronological holdout, not full news model; max 500 test events'})
+ from validation5 import walk
+ save(Path('docs/validation42.json'),{'experimental':True,'walk_forward':walk(pool),'cutoff':cutoff,'n':len(out),'events':len(pool),'brier':sum((x['p']-x['actual'])**2 for x in out)/len(out) if out else None,'bins':bins,'scope':'Technical analogues +10% within 10 sessions; chronological holdout, not full news model; max 500 test events'})

@@ -20,32 +20,61 @@ def plan(event, cron, now):
         if rome.hour in (8,23): return ['broad','run','portfolio','catalysts42','monitor']
     if cron=='0 19,20 * * 1-5' and ny.hour==15: return ['postmarket','portfolio']
     if cron=='15 0,1 * * 2-6' and ny.hour==20: return ['postmarket_verify','portfolio']
-    if cron=='37 7-20 * * 1-5' and 8<=rome.hour<=22: return ['intraday','portfolio']
+    if cron in ('37 7-20 * * 1-5','37 0-6,21-23 * * 1-5'): return ['intraday','portfolio']
     return []
-if __name__=='__main__':
-    from datetime import timezone
-    now=datetime.now(timezone.utc); cron=os.getenv('SCAN_CRON',''); jobs=plan(os.getenv('SCAN_EVENT',''),cron,datetime.fromisoformat(os.environ['RUN_CREATED_AT'].replace('Z','+00:00')) if os.getenv('RUN_CREATED_AT') else now)
-    # Hourly runs recover a missing daily scan, using persisted completion time.
-    import json
-    from pathlib import Path
-    local=now.astimezone(ZoneInfo('Europe/Rome'))
-    if local.weekday()<5 and 'run' not in jobs and cron=='37 7-20 * * 1-5':
-        try:
-            last=datetime.fromisoformat(json.loads(Path('docs/data.json').read_text())['deep_status']['updated']).astimezone(local.tzinfo)
-        except (OSError,ValueError,KeyError): last=None
-        due=local.replace(hour=16 if (local.hour,local.minute)>=(16,30) else 8,minute=30 if (local.hour,local.minute)>=(16,30) else 0,second=0,microsecond=0)
-        if local>=due and (last is None or last<due): jobs=['broad','run','intraday','portfolio','catalysts42','monitor']
-    from optimization44 import record
-    entries=record()
-    print('Pianificazione:',cron,jobs,flush=True)
-    env={**os.environ,'SHARD':str((now.date().toordinal()*3+now.hour//8)%4),'WEEKLY_REPORT':str(int(cron=='5 16,17 * * 0'))}
-    for job in jobs:
-        if job=='universe' and os.path.exists('docs/universe.json') and cron!='11 3 * * 0': continue
-        subprocess.run([sys.executable,('postmarket' if job=='postmarket_verify' else job)+'.py']+(['verify'] if job=='postmarket_verify' else []),env=env,check=True)
+from datetime import timezone,timedelta
+import json
+from pathlib import Path
+from storage import archive
+ROME=ZoneInfo('Europe/Rome')
+PATH=Path('docs/data.json')
+HOURS=((8,7),(16,30),(23,7))
+def windows(now):
+    local=now.astimezone(ROME)
+    for offset in range(-1,5):
+        day=local+timedelta(days=offset)
+        if day.weekday()<5:
+            for h,m in HOURS:yield day.replace(hour=h,minute=m,second=0,microsecond=0)
+def due(now,data):
+    status=data.get('deep_status',{})
+    valid=status.get('last_success') or (status.get('updated') if status.get('success') else None)
+    return [w for w in windows(now) if now-timedelta(hours=24)<w<=now and (not valid or datetime.fromisoformat(valid)<w)]
 
-    p=Path('docs/data.json')
-    if p.exists():
-        data=json.loads(p.read_text()); data['release']='4.3.3'; data['optimization_history']=entries
-        data['algorithm_config']=entries[-1]['snapshot']['config'] if entries else None
-        q=Path('docs/quarantine433.json'); data['quarantine']=json.loads(q.read_text()) if q.exists() else {}
-        save(p,data)
+def main():
+    from optimization44 import record
+    now=datetime.now(timezone.utc)
+    cron=os.getenv('SCAN_CRON','')
+    created=datetime.fromisoformat(os.environ['RUN_CREATED_AT'].replace('Z','+00:00')) if os.getenv('RUN_CREATED_AT') else now
+    jobs=plan(os.getenv('SCAN_EVENT',''),cron,created)
+    from market import calendar
+    ny=now.astimezone(ZoneInfo('America/New_York'))
+    us=calendar('NMS')
+    if cron in ('0 16,17 * * 1-5','0 19,20 * * 1-5'):
+        jobs=['postmarket','portfolio'] if us.is_session(ny.date()) and us.session_close(ny.date())-timedelta(hours=1)<=now<us.session_close(ny.date()) else []
+    if 'postmarket_verify' in jobs and not us.is_session(ny.date()):jobs=[]
+    data=json.loads(PATH.read_text())
+    slots=due(now,data)
+    if cron.startswith('37 ') and slots:
+        jobs=['broad','run','intraday','portfolio','catalysts42','monitor']
+    if not jobs:return
+    entries=record()
+    env={**os.environ,'SHARD':str(data.get('next_shard',0)),'WEEKLY_REPORT':str(int(cron=='5 16,17 * * 0'))}
+    print('Pianificazione',cron,jobs,flush=True)
+    for job in jobs:
+        if job=='universe' and Path('docs/universe.json').exists() and cron!='11 3 * * 0': continue
+        result=subprocess.run([sys.executable,('postmarket' if job=='postmarket_verify' else job)+'.py']+(['verify'] if job=='postmarket_verify' else []),env=env)
+        data=json.loads(PATH.read_text())
+        if job=='broad' and not result.returncode:
+            attempt=json.loads(Path('docs/candidates.json').read_text()).get('last_attempt',{})
+            if attempt.get('count'):data['next_shard']=(int(env['SHARD'])+1)%4
+        if result.returncode:
+            data.setdefault('job_errors',[]).append(dict(job=job,time=now.isoformat(),code=result.returncode))
+            if job=='run':data['deep_status'].update(status='fallita',last_attempt=now.isoformat())
+        if job=='run':
+            for w in slots:data.setdefault('windows',{})[w.isoformat()]={'attempt':now.isoformat(),'status':data['deep_status']['status'],'recovered':len(slots)>1}
+        save(PATH,data)
+    data.update(release='5.0',optimization_history=entries,algorithm_config=entries[-1]['snapshot']['config'],next_scan=next(w.isoformat() for w in windows(datetime.now(timezone.utc)) if w>datetime.now(timezone.utc)))
+    q=Path('docs/quarantine433.json')
+    data['quarantine']=json.loads(q.read_text()) if q.exists() else {}
+    save(PATH,data)
+if __name__=='__main__':main()

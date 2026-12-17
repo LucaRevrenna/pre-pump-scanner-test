@@ -1,4 +1,6 @@
+MIN_SCORE=60
 """Experimental cross-symbol price analogues and headline screening."""
+from validation5 import interval,label
 import re, datetime as dt, math
 from urllib.parse import urlparse
 import numpy as np
@@ -7,7 +9,12 @@ TARGETS=(20,50,100,500,1000)
 POS=r'\b(approval|approved|awarded|contract|partnership|beats estimates|raises guidance|positive trial results)\b'
 NEG=r'\b(offering|dilution|bankruptcy|default|delisting|reverse split|trial failure)\b'
 RUM=r'\b(rumou?rs?|reportedly|speculation|unconfirmed|in talks|could|may)\b'
-def news(symbol):
+def classify(title):
+    if re.search(NEG,title,re.I) or re.search(r'\b(fail(?:s|ed)? to|denied|reject(?:s|ed)?|not approved|no approval|does not|senza approvazione)\b',title,re.I):return 'rischio'
+    if re.search(RUM,re.sub(r'May +[0-9]+','',title),re.I):return 'indiscrezione'
+    return 'catalizzatore possibile' if re.search(POS,title,re.I) else 'neutro'
+
+def news(symbol,name=''):
     try: raw=yf.Ticker(symbol).get_news(count=15)
     except Exception: return {'status':'unavailable','items':[],'score':0}
     items=[]; seen=set(); now=dt.datetime.now(dt.timezone.utc)
@@ -17,8 +24,11 @@ def news(symbol):
         try: date=dt.datetime.fromtimestamp(stamp,dt.timezone.utc) if isinstance(stamp,(int,float)) else dt.datetime.fromisoformat(stamp.replace('Z','+00:00')); age=(now-date).total_seconds()/86400
         except Exception: continue
         if not title or not 0<=age<=7 or title.casefold() in seen: continue
-        seen.add(title.casefold()); label='rischio' if re.search(NEG,title,re.I) else 'indiscrezione' if re.search(RUM,title,re.I) else 'catalizzatore possibile' if re.search(POS,title,re.I) else 'neutro'
-        items.append(dict(title=title,source=source or c.get('publisher',''),date=date.isoformat(),url=link if isinstance(link,str) and urlparse(link).scheme=='https' else '',label=label))
+        seen.add(title.casefold()); label=classify(title)
+        company=name.split()[0] if name else ''
+        related=bool(re.search(r'\b'+re.escape(symbol.split('.')[0])+r'\b',title,re.I) or len(company)>2 and company.casefold() in title.casefold())
+        if not related:label='pertinenza non confermata'
+        items.append(dict(related=related,official=urlparse(link or '').hostname in ('sec.gov','www.sec.gov') if isinstance(link,str) else False,title=title,source=source or c.get('publisher',''),date=date.isoformat(),url=link if isinstance(link,str) and urlparse(link).scheme=='https' else '',label=label))
     return {'status':'available' if items else 'empty','items':items,'score':max(0,min(25,10*sum(i['label']=='catalizzatore possibile' for i in items)-15*sum(i['label']=='rischio' for i in items)))}
 def vector(a):
     return [float(np.log1p(max(0,a.rvol))),float(a.change)/5,float(a.week)/10,float(a.compression),float(a.rsi)/25]
@@ -41,7 +51,15 @@ def compare(row,pool):
     short={direction:round(100*sum((e.get(field,{}).get("10") or 999)<=10 for e in selected)/n,1) if sufficient and all(field in e for e in selected) else None for direction,field in (("up","hits"),("down","down"))}
     first=[e for e in selected if e.get('down') is not None]; decisive=[e for e in first if (e['hits']['10'] or 999)!=(e['down'].get('10') or 999) and min(e['hits']['10'] or 999,e['down'].get('10') or 999)<=10]
     before=round(100*sum((e['hits']['10'] or 999)<(e['down'].get('10') or 999) for e in decisive)/len(decisive),1) if sufficient and len(decisive)>=30 else None
-    return dict(n=n,companies=companies,prob=freq,down=down,short=short,timing=timing,sufficient=sufficient,up_before_down=before,decisive_n=len(decisive))
+    before20=[v for e in selected if (v:=label(e,20,90,True)) is not None]
+    by_time={}
+    for t in TARGETS:
+        hits=[e['hits'][str(t)] for e in selected if e['hits'][str(t)]]
+        if not sufficient or len(hits)<10:
+            if t>=500:freq[str(t)]=None
+            continue
+        by_time[str(t)]={str(days):dict(percent=round(100*k/n,1),ci95=interval(k,n)) for days in (5,10,20,60,90) if (k:=sum(x<=days for x in hits))>=10}
+    return dict(experimental=True,by_time=by_time,before20=round(100*sum(before20)/len(before20),1) if sufficient and len(before20)>=50 else None,n=n,companies=companies,prob=freq,down=down,short=short,timing=timing,sufficient=sufficient,up_before_down=before,decisive_n=len(decisive))
 def enrich(rows):
     from archive42 import archive, validate
     pool=archive([e for r in rows for e in r.pop('_events',[])]); validate(pool); ranked=sorted([r for r in rows if r['signal']],key=lambda r:r['score'],reverse=True)[:50]; ids={r['symbol'] for r in ranked}
@@ -71,14 +89,15 @@ def enrich(rows):
                     status='prediction_error'
                     print(f"ML skipped: {r['symbol']} {k} ({type(exc).__name__})")
         r['ml']={'validation':validation,'prob':probs,'status':status}
-        r['technical_score']=r['score']; r['comparison']=compare(r,pool); r['news']=news(r['symbol']) if r['symbol'] in ids else {'status':'not_scanned','items':[],'score':0}
+        r['technical_score']=r['score']; r['comparison']=compare(r,pool); r['news']=news(r['symbol'],r.get('name','')) if r['signal'] else {'status':'not_scanned','items':[],'score':0}
         c=r['comparison']; risk=any(i['label']=='rischio' for i in r['news']['items'])
         r['score']=round(.5*r['technical_score']+.8*r['news']['score']+(30*(c['prob']['20'] or 0)/100 if c['sufficient'] else 0))
         reasons=[]
         if not r['signal']: reasons.append('Segnale tecnico assente')
         if not c['sufficient']: reasons.append('Storico insufficiente')
+        if r['news']['status'] in ('unavailable','not_scanned'):reasons.append('Notizie non verificate')
         if risk: reasons.append('Notizia di rischio')
-        if r['score']<60: reasons.append('Score inferiore a 60')
+        if r['score']<MIN_SCORE: reasons.append('Score inferiore a 60')
         r['qualification_reasons']=reasons; r['qualified']=not reasons
         r['signal_type']='PRE-PUMP CATALIZZATORE' if r['news']['score']>0 else 'PRE-PUMP TECNICO'
     return sorted(rows,key=lambda r:(r['qualified'],r['score']),reverse=True)

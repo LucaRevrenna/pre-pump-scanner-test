@@ -48,6 +48,9 @@ def main():
       if factor!=1: h['split_blocked']=True; raise ValueError('Split: rendimento sospeso in attesa di verifica')
       h['current_analysis']=next((r for r in rows if r['symbol']==h['symbol']),h.get('current_analysis'))
       if h.get('split_blocked') or not mark(h,latest,yf.close_for(d.index[-1],code),str(d.index[-1].date()),'daily','1d'):continue
+      if h.get('executable_price') and not h.get('result90') and 'result90' not in h:
+          future=d[d.index.strftime('%Y-%m-%d')>h['executable_at'][:10]]
+          if len(future)>=90:h['result90']=bool(future.High.iloc[:90].max()>=h['executable_price']*1.2)
       stage='rischio' if h['latest']<h.get('low',0) else 'accelerazione' if h['performance']>=20 else 'conferma' if h['latest']>h.get('entry',float('inf')) and any(r['symbol']==h['symbol'] and r['rvol']>=3 for r in rows) else 'pre-allerta'
       if stage!=h.get('stage','pre-allerta') and stage!='pre-allerta':
        try: identify(h['symbol']); alerts.append((h,stage))
@@ -62,6 +65,8 @@ def main():
      return x
     pending=[{'symbol':h['symbol'],'date':h['date'],'kind':stage,'urgent':stage=='rischio','rank':h['score'],'message':f"{stage}: {h['symbol']} | score {h['score']} | RVOL {h['rvol']:.1f}x"} for h,stage in alerts]
     enqueue(old,pending)
+    from intelligence import MIN_SCORE
+    old['thresholds']=dict(min_score=MIN_SCORE,rvol=3,technical=.5,news=.8,analogues=.3)
     old.update(updated=now,rows=rows,history=history,coverage=len({s for x in candidates.values() for s in x.get('covered_symbols',[])}),excluded=[e for e in errors if 'ESCLUSO:' in e],errors=[e for e in errors if 'ESCLUSO:' not in e],secondary=[r['symbol'] for r in rows if r.get('qualified')][3:])
     old.setdefault('rejected',{})[now]=[dict(symbol=r['symbol'],score=r['score'],reasons=r['qualification_reasons']) for r in rows if not r['qualified']]
     old=clean(old)

@@ -1,0 +1,19 @@
+name: Test isolati
+on:
+  pull_request:
+  push:
+    branches: [development-5.0]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover && python storage.py
+      - run: python -m playwright install --with-deps chromium
+      - run: python browser_check.py
