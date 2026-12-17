@@ -3,78 +3,185 @@ import os, subprocess, sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+
 def plan(event, cron, now):
     # Determine the scheduled slot, not the delayed runner start.
-    if event=='schedule' and cron:
+    if event == "schedule" and cron:
         from datetime import timedelta
-        fields=cron.split()
-        if fields[1]!='*' and '-' not in fields[1]:
-            slots=[(now-timedelta(days=d)).replace(hour=int(h),minute=int(fields[0]),second=0,microsecond=0) for d in (0,1) for h in fields[1].split(',')]
-            now=max(x for x in slots if x<=now+timedelta(minutes=7))
-    ny=now.astimezone(ZoneInfo('America/New_York')); rome=now.astimezone(ZoneInfo('Europe/Rome'))
-    if event=='workflow_dispatch': return ['universe','broad','run','intraday','portfolio','monitor']
-    if cron=='11 3 * * 0': return ['universe']
-    if cron=='5 16,17 * * 0': return ['monitor'] if rome.hour==18 else []
-    if cron=='30 14,15 * * 1-5' and rome.hour==16: return ['broad','run','portfolio','catalysts42','monitor']
-    if cron=='7 6,7,21,22 * * 1-5':
-        if rome.hour in (8,23): return ['broad','run','portfolio','catalysts42','monitor']
-    if cron=='0 19,20 * * 1-5' and ny.hour==15: return ['postmarket','portfolio']
-    if cron=='15 0,1 * * 2-6' and ny.hour==20: return ['postmarket_verify','portfolio']
-    if cron in ('37 7-20 * * 1-5','37 0-6,21-23 * * 1-5'): return ['intraday','portfolio']
+
+        fields = cron.split()
+        if fields[1] != "*" and "-" not in fields[1]:
+            slots = [
+                (now - timedelta(days=d)).replace(
+                    hour=int(h), minute=int(fields[0]), second=0, microsecond=0
+                )
+                for d in (0, 1)
+                for h in fields[1].split(",")
+            ]
+            now = max(x for x in slots if x <= now + timedelta(minutes=7))
+    ny = now.astimezone(ZoneInfo("America/New_York"))
+    rome = now.astimezone(ZoneInfo("Europe/Rome"))
+    if event == "workflow_dispatch":
+        return ["universe", "broad", "run", "intraday", "portfolio", "monitor"]
+    if cron == "11 3 * * 0":
+        return ["universe"]
+    if cron == "5 16,17 * * 0":
+        return ["monitor"] if rome.hour == 18 else []
+    if cron == "30 14,15 * * 1-5" and rome.hour == 16:
+        return ["broad", "run", "portfolio", "catalysts42", "monitor"]
+    if cron == "7 6,7,21,22 * * 1-5":
+        if rome.hour in (8, 23):
+            return ["broad", "run", "portfolio", "catalysts42", "monitor"]
+    if cron == "0 19,20 * * 1-5" and ny.hour == 15:
+        return ["postmarket", "portfolio"]
+    if cron == "15 0,1 * * 2-6" and ny.hour == 20:
+        return ["postmarket_verify", "portfolio"]
+    if cron in ("37 7-20 * * 1-5", "37 0-6,21-23 * * 1-5"):
+        return ["intraday", "portfolio"]
     return []
-from datetime import timezone,timedelta
+
+
+from datetime import timezone, timedelta
 import json
 from pathlib import Path
 from storage import archive
-ROME=ZoneInfo('Europe/Rome')
-PATH=Path('docs/data.json')
-HOURS=((8,7),(16,30),(23,7))
+
+ROME = ZoneInfo("Europe/Rome")
+PATH = Path("docs/data.json")
+HOURS = ((8, 7), (16, 30), (23, 7))
+
+
 def windows(now):
-    local=now.astimezone(ROME)
-    for offset in range(-1,5):
-        day=local+timedelta(days=offset)
-        if day.weekday()<5:
-            for h,m in HOURS:yield day.replace(hour=h,minute=m,second=0,microsecond=0)
-def due(now,data):
-    status=data.get('deep_status',{})
-    valid=status.get('last_success') or (status.get('updated') if status.get('success') else None)
-    return [w for w in windows(now) if now-timedelta(hours=24)<w<=now and (not valid or datetime.fromisoformat(valid)<w)]
+    local = now.astimezone(ROME)
+    for offset in range(-1, 5):
+        day = local + timedelta(days=offset)
+        if day.weekday() < 5:
+            for h, m in HOURS:
+                yield day.replace(hour=h, minute=m, second=0, microsecond=0)
+
+
+def due(now, data):
+    status = data.get("deep_status", {})
+    valid = status.get("last_success") or (
+        status.get("updated") if status.get("success") else None
+    )
+    return [
+        w
+        for w in windows(now)
+        if now - timedelta(hours=24) < w <= now
+        and (not valid or datetime.fromisoformat(valid) < w)
+    ]
+
 
 def main():
     from optimization44 import record
-    now=datetime.now(timezone.utc)
-    cron=os.getenv('SCAN_CRON','')
-    created=datetime.fromisoformat(os.environ['RUN_CREATED_AT'].replace('Z','+00:00')) if os.getenv('RUN_CREATED_AT') else now
-    jobs=plan(os.getenv('SCAN_EVENT',''),cron,created)
+
+    now = datetime.now(timezone.utc)
+    cron = os.getenv("SCAN_CRON", "")
+    created = (
+        datetime.fromisoformat(os.environ["RUN_CREATED_AT"].replace("Z", "+00:00"))
+        if os.getenv("RUN_CREATED_AT")
+        else now
+    )
+    jobs = plan(os.getenv("SCAN_EVENT", ""), cron, created)
     from market import calendar
-    ny=now.astimezone(ZoneInfo('America/New_York'))
-    us=calendar('NMS')
-    if cron in ('0 16,17 * * 1-5','0 19,20 * * 1-5'):
-        jobs=['postmarket','portfolio'] if us.is_session(ny.date()) and us.session_close(ny.date())-timedelta(hours=1)<=now<us.session_close(ny.date()) else []
-    if 'postmarket_verify' in jobs and not us.is_session(ny.date()):jobs=[]
-    data=json.loads(PATH.read_text())
-    slots=due(now,data)
-    if cron.startswith('37 ') and slots:
-        jobs=['broad','run','intraday','portfolio','catalysts42','monitor']
-    if not jobs:return
-    entries=record()
-    env={**os.environ,'SHARD':str(data.get('next_shard',0)),'WEEKLY_REPORT':str(int(cron=='5 16,17 * * 0'))}
-    print('Pianificazione',cron,jobs,flush=True)
+
+    ny = now.astimezone(ZoneInfo("America/New_York"))
+    us = calendar("NMS")
+    if cron in ("0 16,17 * * 1-5", "0 19,20 * * 1-5"):
+        jobs = (
+            ["postmarket", "portfolio"]
+            if us.is_session(ny.date())
+            and us.session_close(ny.date()) - timedelta(hours=1)
+            <= now
+            < us.session_close(ny.date())
+            else []
+        )
+    if "postmarket_verify" in jobs and not us.is_session(ny.date()):
+        jobs = []
+    data = json.loads(PATH.read_text())
+    slots = due(now, data)
+    if cron.startswith("37 ") and not slots:
+        from market import CODES
+
+        opened = False
+        for code in ("NMS", "MIL", "LSE", "JPX", "ASX", "HKG", "OSL"):
+            cal = calendar(code)
+            day = now.astimezone(cal.tz).date()
+            if cal.is_session(day) and cal.session_open(
+                day
+            ) <= now <= cal.session_close(day) + timedelta(minutes=90):
+                opened = True
+                break
+        if not opened:
+            jobs = []
+    if cron.startswith("37 ") and slots:
+        jobs = ["broad", "run", "intraday", "portfolio", "catalysts42", "monitor"]
+    if not jobs:
+        return
+    entries = record()
+    env = {
+        **os.environ,
+        "SHARD": str(data.get("next_shard", 0)),
+        "WEEKLY_REPORT": str(int(cron == "5 16,17 * * 0")),
+    }
+    print("Pianificazione", cron, jobs, flush=True)
     for job in jobs:
-        if job=='universe' and Path('docs/universe.json').exists() and cron!='11 3 * * 0': continue
-        result=subprocess.run([sys.executable,('postmarket' if job=='postmarket_verify' else job)+'.py']+(['verify'] if job=='postmarket_verify' else []),env=env)
-        data=json.loads(PATH.read_text())
-        if job=='broad' and not result.returncode:
-            attempt=json.loads(Path('docs/candidates.json').read_text()).get('last_attempt',{})
-            if attempt.get('count'):data['next_shard']=(int(env['SHARD'])+1)%4
+        if (
+            job == "universe"
+            and Path("docs/universe.json").exists()
+            and cron != "11 3 * * 0"
+        ):
+            continue
+        result = subprocess.run(
+            [
+                sys.executable,
+                ("postmarket" if job == "postmarket_verify" else job) + ".py",
+            ]
+            + (["verify"] if job == "postmarket_verify" else []),
+            env=env,
+        )
+        data = json.loads(PATH.read_text())
+        if job == "broad" and not result.returncode:
+            attempt = json.loads(Path("docs/candidates.json").read_text()).get(
+                "last_attempt", {}
+            )
+            if attempt.get("count"):
+                data["next_shard"] = (int(env["SHARD"]) + 1) % 4
         if result.returncode:
-            data.setdefault('job_errors',[]).append(dict(job=job,time=now.isoformat(),code=result.returncode))
-            if job=='run':data['deep_status'].update(status='fallita',last_attempt=now.isoformat())
-        if job=='run':
-            for w in slots:data.setdefault('windows',{})[w.isoformat()]={'attempt':now.isoformat(),'status':data['deep_status']['status'],'recovered':len(slots)>1}
-        save(PATH,data)
-    data.update(release='5.0',optimization_history=entries,algorithm_config=entries[-1]['snapshot']['config'],next_scan=next(w.isoformat() for w in windows(datetime.now(timezone.utc)) if w>datetime.now(timezone.utc)))
-    q=Path('docs/quarantine433.json')
-    data['quarantine']=json.loads(q.read_text()) if q.exists() else {}
-    save(PATH,data)
-if __name__=='__main__':main()
+            data.setdefault("job_errors", []).append(
+                dict(job=job, time=now.isoformat(), code=result.returncode)
+            )
+            if job == "run":
+                data["deep_status"].update(
+                    status="fallita", last_attempt=now.isoformat()
+                )
+        if job == "run":
+            for w in slots:
+                data.setdefault("windows", {})[w.isoformat()] = {
+                    "attempt": now.isoformat(),
+                    "status": data["deep_status"]["status"],
+                    "recovered": len(slots) > 1,
+                }
+        save(PATH, data)
+    archive(
+        "jobs",
+        {"time": now.isoformat(), "jobs": jobs, "errors": data.get("job_errors", [])},
+    )
+    data.update(
+        release="5.0",
+        optimization_history=entries,
+        algorithm_config=entries[-1]["snapshot"]["config"],
+        next_scan=next(
+            w.isoformat()
+            for w in windows(datetime.now(timezone.utc))
+            if w > datetime.now(timezone.utc)
+        ),
+    )
+    q = Path("docs/quarantine433.json")
+    data["quarantine"] = json.loads(q.read_text()) if q.exists() else {}
+    save(PATH, data)
+
+
+if __name__ == "__main__":
+    main()

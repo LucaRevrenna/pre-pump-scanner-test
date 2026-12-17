@@ -1,0 +1,68 @@
+"""Small opt-in Yahoo smoke test. Never runs the scheduler or delivery."""
+
+import json, tempfile, shutil, os
+from pathlib import Path
+from unittest.mock import patch
+from contextlib import chdir
+
+
+def main():
+    src = Path(__file__).parent.resolve()
+    with tempfile.TemporaryDirectory() as root, chdir(root), patch.dict(
+        os.environ,
+        dict(
+            SHARDS="1",
+            SHARD="0",
+            SYMBOLS="AAPL,MSFT,ENI.MI,VOD.L,SSL.MI,HAVI.OL,HMD.AX,RNTZ,0700.HK,NVDA,7203.T,BHP.AX",
+            XDG_CACHE_HOME=root,
+            NTFY_TOPIC="",
+            ENABLE_PUSH="0",
+            FAVORITES="",
+        ),
+    ):
+        shutil.copytree(src / "docs", "docs")
+        if (src / "archive").exists():
+            shutil.copytree(src / "archive", "archive")
+        shutil.copy(src / "config42.json", ".")
+        from storage import save
+
+        save("docs/universe.json", dict(symbols=os.environ["SYMBOLS"].split(",")))
+        save("docs/candidates.json", {"parts": {}})
+        save("docs/quarantine433.json", {})
+        import broad, run, intraday, portfolio, monitor, postmarket, catalysts42
+
+        for module in (
+            broad,
+            run,
+            intraday,
+            portfolio,
+            portfolio,
+            monitor,
+            postmarket,
+            catalysts42,
+        ):
+            module.main()
+            d = json.load(open("docs/data.json"))
+            print(
+                module.__name__,
+                json.load(open("docs/candidates.json")).get("last_attempt"),
+                len(d["rows"]),
+                d["intraday_status"].get("success"),
+                len(d["paper"]["errors"]),
+                flush=True,
+            )
+        print(d["deep_status"], d["intraday_status"])
+        assert (
+            d["deep_status"]["success"]
+            and d["intraday_status"]["success"]
+            and len(d["paper"]["books"]) == 11
+        )
+        for fold in d["validation"]["walk_forward"]:
+            print(
+                fold["cutoff"],
+                fold["targets"].get("20/90", {}).get("analogues", {}).get("skill"),
+            )
+
+
+if __name__ == "__main__":
+    main()

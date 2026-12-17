@@ -1,57 +1,91 @@
 """Isolated test with no external requests."""
+
 from functools import partial
-from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from pathlib import Path
-import tempfile,json,os
+import tempfile, json, os
 from contextlib import chdir
 from playwright.sync_api import sync_playwright
+
 
 def run():
     from storage import publish_tree
     import shutil
-    src=Path.cwd()
-    with tempfile.TemporaryDirectory() as root,chdir(root):
-        shutil.copytree(src/'docs','docs')
+
+    src = Path.cwd()
+    with tempfile.TemporaryDirectory() as root, chdir(root):
+        shutil.copytree(src / "docs", "docs")
         publish_tree()
-        server=ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory='.site'))
-        Thread(target=server.serve_forever,daemon=True).start()
-        url=f'http://127.0.0.1:{server.server_port}/'
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=".site")
+        )
+        Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}/"
         try:
             with sync_playwright() as pw:
-                browser=pw.chromium.launch(executable_path=shutil.which('chromium') if not os.getenv('CI') else None)
-                for width in [1280,390]:
-                    ctx=browser.new_context(viewport={'width':width,'height':844},is_mobile=width<600,has_touch=width<600)
-                    page=ctx.new_page()
+                browser = pw.chromium.launch(
+                    executable_path=(
+                        shutil.which("chromium") if not os.getenv("CI") else None
+                    )
+                )
+                for width in [1280, 390]:
+                    ctx = browser.new_context(
+                        viewport={"width": width, "height": 844},
+                        is_mobile=width < 600,
+                        has_touch=width < 600,
+                    )
+                    page = ctx.new_page()
                     page.set_default_timeout(7000)
-                    errors=[]
-                    page.on('pageerror',lambda e: errors.append(str(e)))
-                    page.route('**/*',lambda route:route.continue_() if route.request.url.startswith(url) else route.abort())
+                    errors = []
+                    page.on("pageerror", lambda e: errors.append(str(e)))
+                    page.route(
+                        "**/*",
+                        lambda route: (
+                            route.continue_()
+                            if route.request.url.startswith(url)
+                            else route.abort()
+                        ),
+                    )
                     page.goto(url)
-                    page.wait_for_selector('.health5')
-                    page.evaluate('navigator.serviceWorker.ready')
+                    page.wait_for_selector(".health5")
+                    page.evaluate("navigator.serviceWorker.ready")
                     page.reload()
-                    page.wait_for_selector('.health5')
-                    for tab in ['history','paper','fav','settings','scan']:
-                        page.evaluate('(tab)=>show(tab)',tab)
-                        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,tab)
+                    page.wait_for_selector(".health5")
+                    for tab in ["history", "paper", "fav", "settings", "scan"]:
+                        page.evaluate("(tab)=>show(tab)", tab)
+                        assert page.evaluate(
+                            "document.documentElement.scrollWidth<=innerWidth"
+                        ), (width, tab)
                     with page.expect_download() as ev:
-                        page.get_by_text('Scarica file per ChatGPT',exact=True).click()
-                    payload=json.loads(ev.value.path().read_text())
-                    assert len(payload['books']['automatic']['books'])==11 and 'manual' in payload['books']
-                    assert 'notification_guard' not in ev.value.path().read_text()
-                    page.evaluate("""() => {data.rows=data.history.map(x=>({...x,qualified:true,classification_verified:true,rvol:4,score:62,identity_version:2}));show('scan')}""")
-                    assert page.evaluate("document.getElementById('main').textContent.includes('RNTZ')")
+                        page.get_by_text("Scarica file per ChatGPT", exact=True).click()
+                    payload = json.loads(ev.value.path().read_text())
+                    assert (
+                        len(payload["books"]["automatic"]["books"]) == 11
+                        and "manual" in payload["books"]
+                    )
+                    assert "notification_guard" not in ev.value.path().read_text()
+                    page.evaluate(
+                        """() => {data.rows=data.history.map(x=>({...x,qualified:true,classification_verified:true,rvol:4,score:62,identity_version:2}));show('scan')}"""
+                    )
+                    assert page.evaluate(
+                        "document.getElementById('main').textContent.includes('RNTZ')"
+                    )
                     page.evaluate("show('settings')")
-                    assert page.locator('#sc').input_value()=='60'
+                    assert page.locator("#sc").input_value() == "60"
                     page.evaluate("Object.keys(themes).forEach(theme)")
                     ctx.set_offline(True)
                     page.reload()
-                    page.wait_for_selector('.health5')
-                    assert 'OFFLINE' in page.locator('.health5').inner_text()
-                    assert not errors,errors
-                    print('OK',width)
+                    page.wait_for_selector(".health5")
+                    assert "OFFLINE" in page.locator(".health5").inner_text()
+                    assert not errors, errors
+                    print("OK", width)
                     ctx.close()
                 browser.close()
-        finally:server.shutdown();server.server_close()
-if __name__=='__main__':run()
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+if __name__ == "__main__":
+    run()

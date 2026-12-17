@@ -1,24 +1,53 @@
-const CACHE='pre-pump-500-'+new URL(self.registration.scope).pathname
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','extra.js?v=500','mobile43.js?v=500','app5.js?v=500','manifest.json','icon192.png','icon512.png'])).then(()=>self.skipWaiting())))
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
-self.addEventListener('fetch',e=>{
- if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return
- e.respondWith((async()=>{
-  const cache=await caches.open(CACHE)
-  const key=e.request.mode==='navigate'?new URL('./',self.registration.scope).href:e.request
-  try{
-   const r=await fetch(e.request)
-   if(!r.ok)throw Error()
-   if(e.request.url.endsWith('/data.json')){
-    const d=await r.clone().json()
-    if(!Array.isArray(d.rows)||!Array.isArray(d.history))throw Error()
-   }
-   await cache.put(key,r.clone());return r
-  }catch{
-   const r=await cache.match(key)
-   if(!r)return Response.error()
-   const headers=new Headers(r.headers);headers.set('X-Offline','1')
-   return new Response(r.body,{headers})
-  }
- })())
-})
+const CACHE = "pre-pump-500-" + new URL(self.registration.scope).pathname;
+self.addEventListener("install", (e) =>
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) =>
+        c.addAll([
+          "./",
+          "extra.js?v=500",
+          "mobile43.js?v=500",
+          "app5.js?v=500",
+          "manifest.json",
+          "icon192.png",
+          "icon512.png",
+        ]),
+      )
+      .then(() => self.skipWaiting()),
+  ),
+);
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", (e) => {
+  if (
+    e.request.method !== "GET" ||
+    !e.request.url.startsWith(self.registration.scope)
+  )
+    return;
+  e.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const key =
+        e.request.mode === "navigate"
+          ? new URL("./", self.registration.scope).href
+          : e.request;
+      try {
+        const r = await fetch(e.request);
+        if (!r.ok) throw Error();
+        if (e.request.url.endsWith("/data.json")) {
+          const d = await r.clone().json();
+          if (!Array.isArray(d.rows) || !Array.isArray(d.history))
+            throw Error();
+        }
+        await cache.put(key, r.clone());
+        return r;
+      } catch {
+        const r = await cache.match(key);
+        if (!r) return Response.error();
+        const headers = new Headers(r.headers);
+        headers.set("X-Offline", "1");
+        return new Response(r.body, { headers });
+      }
+    })(),
+  );
+});
