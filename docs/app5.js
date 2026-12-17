@@ -1,0 +1,116 @@
+let offline5=false;
+const prompt5='Analizza il JSON PRE-PUMP 5.0 allegato. Confronta risultati netti e benchmark, copertura, falsi segnali, incertezza e anomalie. Proponi esperimenti fuori campione senza inventare dati.';
+const shortDate5=t=>t?new Date(t).toLocaleString('it-IT',{timeZone:'Europe/Rome'}):'n/d';
+const age5=t=>t?Math.max(0,Math.floor((Date.now()-Date.parse(t))/60000))+' min':'n/d';
+function manualQuote5(s){
+ const r=[...(data.rows||[]),...(data.history||[])].filter(x=>x.symbol===s&&x.currency==='EUR'&&!x.stale)
+ .map(x=>({symbol:s,price:x.latest??x.price,date:x.quote?.time||x.quote_time||x.latest_intraday_time||x.date}))
+ .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))[0];
+ if(!offline5&&r&&Date.now()-Date.parse(r.date)<4*86400000)return r;
+}
+function safeFile5(obj){
+ return JSON.stringify(obj,(k,v)=>/secret|password|token|topic|cookie|authorization|outbox|notification_guard|credential/i.test(k)?undefined:
+ typeof v==='string'?v.replace(/https?:\/\/ntfy\.sh\/\S+/gi,'[redacted]'):v,2)
+}
+function download5(file){
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function file5(obj,name){
+ return new File([safeFile5(obj)],'PRE-PUMP-5.0-'+name+'-'+new Date().toISOString().replaceAll(':','-')+'.json',{type:'application/json'})
+}
+async function sendFile5(file){
+ if(navigator.canShare?.({files:[file]})){
+  try{await navigator.share({files:[file],title:file.name});return}catch(e){if(e.name==='AbortError')return}
+ }
+ download5(file)
+}
+function button5(parent,text,action){
+ const b=document.createElement('button');b.textContent=text;b.onclick=action;parent.append(b);return b
+}
+function exportButtons5(parent,name,obj){
+ button5(parent,'Scarica '+name,()=>download5(file5(obj,name)))
+ button5(parent,'Condividi '+name,()=>sendFile5(file5(obj,name)))
+}
+function disclosure5(parent,title,obj){
+ const d=document.createElement('details'),s=document.createElement('summary');s.textContent=title;d.append(s)
+ const pre=document.createElement('pre');pre.textContent=safeFile5(obj);d.append(pre);parent.append(d);return d
+}
+function health5(m){
+ const h=data.deep_status||{},state=h.status||(h.success?'archivio precedente':'fallita')
+ const at=h.last_success||(h.success?h.updated:null)
+ const card=document.createElement('article')
+ card.className='health5'
+ const title=document.createElement('h2')
+ title.textContent=(offline5?'OFFLINE · ':'')+'Scansione '+state
+ if(!at||offline5||Date.now()-Date.parse(at)>12*3600000)title.textContent+=' · dati assenti o obsoleti'
+ card.append(title)
+ for(const line of [
+ 'Tentativo '+shortDate5(h.last_attempt||h.updated)+' · Ultimo successo '+shortDate5(at)+' · Età '+age5(at),
+ 'Prossima finestra (Roma) '+shortDate5(data.next_scan)+(Date.parse(data.next_scan)<Date.now()?' · orario previsto superato':''),
+ 'Analizzati '+(h.success??0)+' / '+(h.attempted??0)+' · '+num(h.success_rate??100*(h.success||0)/(h.attempted||1))+'% · Errori '+(h.errors??0),
+ 'Stime sperimentali. Le frequenze storiche non misurano il profitto netto.',
+ 'Qualificati '+data.rows.filter(x=>x.qualified).length+' · Minimo operativo '+(data.thresholds?.min_score??60)+' · Filtro locale '+filters.score
+ ]){const p=document.createElement('p');p.textContent=line;card.append(p)}
+ const diag={deep:h,intraday:data.intraday_status,paper:data.paper?.errors,coverage:data.coverage,windows:data.windows,errors:data.errors}
+ exportButtons5(disclosure5(card,'Diagnostica e motivazioni',diag),'diagnostica',diag)
+ m.prepend(card)
+}
+const previousShow5=show;
+show=function(p){
+ const min=data.thresholds?.min_score??60
+ filters.score=Math.max(min,Number(filters.score)||min)
+ filters.rv=Math.max(data.thresholds?.rvol??3,Number(filters.rv)||3)
+ previousShow5(p)
+ const m=$('main')
+ if(p==='scan')health5(m)
+ if(p==='settings'){
+  $('sc').min=min
+  button5(m,'Ripristina valori predefiniti nel file',()=>download5(file5({capital:20000,stake:1000,max_positions:20,max_sessions:90,entry_expiry_days:14},'config42')))
+  exportButtons5(disclosure5(m,'Configurazione applicata sul server',data.algorithm_config||data.paper?.config),'preferiti per variabile FAVORITES',fav)
+ }
+ if(p==='history'||p==='scan'){
+  const d=disclosure5(m,'Esportazioni per titolo e segnalazione',{})
+  for(const r of p==='history'?data.history:data.rows){
+   const item=disclosure5(d,r.symbol+' · '+(r.proposed||r.date)+' · ritorno prima esecuzione '+num(r.executable_return)+'%',r)
+   exportButtons5(item,r.symbol,r)
+  }
+  if(p==='history'){
+   exportButtons5(m,'storico',data.history)
+   exportButtons5(m,'opportunità',data.monitor?.missed_archive)
+   disclosure5(m,'Statistiche e risultati sperimentali',data.monitor?.research)
+  }
+ }
+ if(p==='paper'){
+  const books=data.paper?.books||{}
+  const warn=document.createElement('p')
+  warn.textContent='Storico precedente da verificare. I risultati simulati possono includere dati mancanti o tardivi.'
+  m.prepend(warn)
+  for(const [k,b] of Object.entries(books)){
+   const d=disclosure5(m,'Registro '+k+' · regole e costi per operazione',data.paper?.legacy_review?.[k]||{})
+   exportButtons5(d,k,b)
+   for(const [symbol,x] of [...Object.entries(b.open),...b.closed.map(x=>[x.symbol,x])]){
+    const value=x.qty*x.last,net=x.net??(value*.998-Math.min(19,Math.max(2.95,value*.998*.0019)))
+    disclosure5(d,symbol+' · '+(x.reason||'aperta')+' · netto stimato '+num(net-x.cost)+' €',{symbol,valore:value,rendimento_netto_EUR:net-x.cost,percentuale_netta:100*(net/x.cost-1),lordo_EUR:value-x.qty*x.entry/1.002,...x})
+   }
+  }
+  exportButtons5(m,'portafogli',allBooks43())
+ }
+ for(const a of m.querySelectorAll('article')){
+  const h=a.querySelector('h2')?.textContent
+  if(h==='Ottimizza algoritmo'){
+    const build=()=>file5({...optimization43(),version:'5.0',configuration:data.algorithm_config||data.paper?.config,thresholds:data.thresholds||{min_score:60,rvol:3,technical:.5,news:.8,analogues:.3},validation:data.validation||null,books:allBooks43()},'analisi')
+    button5(a,'Scarica file per ChatGPT',()=>download5(build()))
+    button5(a,'Condividi file',()=>sendFile5(build()))
+    button5(a,'Copia prompt breve',async()=>{try{await navigator.clipboard.writeText(prompt5)}catch{prompt('Copia il prompt',prompt5)}})
+    button5(a,'Apri ChatGPT in una nuova scheda',()=>window.open('https://chatgpt.com/','_blank','noopener,noreferrer'))
+    button5(a,'Report settimanale',async()=>{try{const r=await fetch('weekly-report.json');if(!r.ok)throw Error();download5(file5(await r.json(),'settimanale'))}catch{alert('Report non disponibile')}})
+  }
+  if(['Opportunità mancate','Analisi opportunità','Statistiche storico'].includes(h)){
+    const d=document.createElement('details'),summary=document.createElement('summary')
+    summary.textContent=h;d.append(summary);a.before(d);d.append(a)
+  }
+ }
+}
+const style5=document.createElement('style')
+style5.textContent='*{box-sizing:border-box}body{overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere}article,details,button,input,select,textarea,svg{max-width:100%}button{margin:3px;min-height:44px}summary{cursor:pointer;padding:12px 0;font-weight:600}details{overflow:auto}article.health5{border-left:5px solid var(--accent)}@media(max-width:600px){body{padding:10px}h1{font-size:1.35rem}nav{display:grid;grid-template-columns:1fr 1fr}nav button{margin:0}.share43{grid-template-columns:1fr}article{padding:10px}table{font-size:12px}}'
+document.head.append(style5)
