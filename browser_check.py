@@ -26,7 +26,7 @@ def run():
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(
                     executable_path=(
-                        shutil.which("chromium") if not os.getenv("CI") else None
+                        shutil.which("google-chrome") or shutil.which("chromium")
                     )
                 )
                 for width in [1280, 390]:

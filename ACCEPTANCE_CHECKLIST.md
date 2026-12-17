@@ -492,7 +492,7 @@ P · Rilascio sospeso. PR per sola revisione, nessun merge.
 | 19.1 | P | Versione PRE-PUMP SCANNER 5.0 completa. |
 | 19.2 | V | Branch development-5.0. |
 | 19.3 | V | Commit documentati. |
-| 19.4 | O | Pull request pronta per la revisione, senza merge automatico, se consentito dall'ambiente. |
+| 19.4 | V | Pull request pronta per la revisione, senza merge automatico, se consentito dall'ambiente. |
 | 19.5 | V | Documentazione permanente. |
 | 19.6 | V | Backup della versione precedente. |
 | 19.7 | V | Elenco completo delle modifiche. |
