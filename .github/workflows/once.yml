@@ -1,18 +1,114 @@
-name: Controllo esecuzione singola 18 dicembre
+name: Scansione singola 18 dicembre 2026 ore 16.45 Roma
 on:
   push:
     branches: [once-20261218-1545]
-permissions:
-  contents: read
+permissions: {}
 jobs:
-  verify:
-    name: "Scansioni off ${{ vars.ENABLE_SCANS == '0' }} / Watchdog off ${{ vars.ENABLE_WATCHDOG == '0' }} / Push off ${{ vars.ENABLE_PUSH == '0' }} / Pages on ${{ vars.ENABLE_PAGES == '1' }} / sicurezza ${{ (vars.ENABLE_SCANS || '0') == '0' && (vars.ENABLE_WATCHDOG || '0') == '0' && (vars.ENABLE_PUSH || '0') == '0' }}"
+  timer:
+    if: github.repository == 'LucaRevrenna/pre-pump-scanner-test' && github.event.before == '630abc4038aa8aa61ec3282579418a67585d20d1' && github.run_attempt == 1
     runs-on: ubuntu-latest
+    timeout-minutes: 310
     steps:
-      - name: Controllo interruttori senza avvio
+      - name: Verifica le quattro impostazioni
+        run: test "${{ vars.ENABLE_SCANS == '0' && vars.ENABLE_WATCHDOG == '0' && vars.ENABLE_PUSH == '0' && vars.ENABLE_PAGES == '1' }}" = true
+      - name: Attesa su GitHub fino alle 15.42 UTC del 18 dicembre
         run: |
-          echo "Scansioni disattivate ${{ vars.ENABLE_SCANS == '0' }}"
-          echo "Watchdog disattivato ${{ vars.ENABLE_WATCHDOG == '0' }}"
-          echo "Push disattivato ${{ vars.ENABLE_PUSH == '0' }}"
-          echo "Pages abilitato ${{ vars.ENABLE_PAGES == '1' }}"
-          echo "Nessuna automazione abilitata ${{ (vars.ENABLE_SCANS || '0') == '0' && (vars.ENABLE_WATCHDOG || '0') == '0' && (vars.ENABLE_PUSH || '0') == '0' }}"
+          target=$(date -u -d '2026-12-18T15:42:00Z' +%s)
+          now=$(date -u +%s)
+          test "$now" -lt "$((target+1980))"
+          if (( now < target )); then sleep "$((target-now))"; fi
+  launch:
+    needs: timer
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Ricontrollo interruttori
+        run: test "${{ vars.ENABLE_SCANS == '0' && vars.ENABLE_WATCHDOG == '0' && vars.ENABLE_PUSH == '0' && vars.ENABLE_PAGES == '1' }}" = true
+      - name: Invio unico alle 15.45 UTC con tolleranza fino alle 16.15 UTC
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          target=$(date -u -d '2026-12-18T15:45:00Z' +%s)
+          now=$(date -u +%s)
+          if (( now < target )); then sleep "$((target-now))"; fi
+          repo="repos/$GITHUB_REPOSITORY"
+          api="$repo/actions/workflows/scan.yml"
+          test "$(gh api "$repo/commits/main" --jq .sha)" = '06cfba3c96412ff0a5e66f00180c4abf67e145e6'
+          test "$(gh api "$api" --jq .state)" = active
+          test "$(gh api "$api/runs?event=workflow_dispatch&branch=main&created=%3E%3D2026-12-18" --jq .total_count)" = 0
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          now=$(date -u +%s)
+          (( now >= target && now < target+1800 ))
+          curl --silent --show-error --fail --max-time 40 --retry 0 \
+            -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            -H 'Content-Type: application/json' --data '{"ref":"main","inputs":{"start_zero":"false"}}' \
+            "$GITHUB_API_URL/$api/dispatches"
+  report:
+    needs: launch
+    if: always() && needs.launch.result != 'skipped' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 145
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Individua e segui solo la scansione richiesta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          root="repos/$GITHUB_REPOSITORY/actions"
+          for i in {1..20}; do
+            id=$(gh api "$root/workflows/scan.yml/runs?event=workflow_dispatch&branch=main&created=%3E%3D2026-12-18" --jq '.workflow_runs[]|select(.head_sha=="06cfba3c96412ff0a5e66f00180c4abf67e145e6")|.id')
+            if [[ "$id" =~ ^[0-9]+$ ]]; then break; fi
+            sleep 15
+          done
+          [[ "$id" =~ ^[0-9]+$ ]] || { echo "Avvio non confermato. Nessun secondo tentativo." >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          echo "SCAN_ID=$id" >> "$GITHUB_ENV"
+          echo "[Scansione $id]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id)" >> "$GITHUB_STEP_SUMMARY"
+          for i in {1..255}; do
+            state=$(gh api "$root/runs/$id" --jq .status) || state=unknown
+            if [[ "$state" = completed ]]; then break; fi
+            sleep 30
+          done
+          gh api "$root/runs/$id/jobs" > "$RUNNER_TEMP/jobs.json"
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Rapporto del collaudo
+        run: |
+          python dayzero.py verify
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json,os
+          from pathlib import Path
+          jobs=json.loads((Path(os.environ["RUNNER_TEMP"])/"jobs.json").read_text())["jobs"]
+          outcomes={j["name"]:j["conclusion"] for j in jobs}
+          print("## PRE-PUMP 5.0.1 · 18 dicembre 2026")
+          print("Scansione GitHub",outcomes.get("scan"),"· Pubblicazione Pages",outcomes.get("deploy"))
+          d=json.loads(Path("docs/data.json").read_text())
+          origin=d["experiment"]["started"]
+          print("\nOrigine UTC",origin,"· Integrità verificata")
+          assert origin=="2026-12-17T20:48:29.561770+00:00"
+          h=d["deep_status"]
+          assert h["last_attempt"]>="2026-12-18T15:45:00","Nessun nuovo tentativo registrato"
+          i=d["intraday_status"]
+          print("\nApprofondita",h["last_attempt"],h["status"],h["success"],"/",h["attempted"],"· errori",h["errors"])
+          print("\nCopertura ultime partizioni",d["coverage"],"su",len(json.loads(Path("docs/universe.json").read_text())["symbols"]))
+          print("\nIntraday",i["updated"],i.get("status"),"· 5 minuti",i["success"],"/",i["attempted"],"· orari",i.get("hourly_success"),"· errori",len(i["errors"]))
+          print("\nSegnalazioni totali",len(d["history"]),"· nuove",", ".join(h["symbol"] for h in d["history"] if h["proposed"]>="2026-12-18T15:45:00") or "nessuna")
+          for s in ["TASK","BEEP"]:
+              q=d.get("intraday",{}).get(s,{})
+              x=i.get("details",{}).get(s,{})
+              print("\n**"+s+"**",x.get("status"),x.get("end"),"· USD",q.get("price"),"· oraria",x.get("hourly"),"· RVOL",q.get("rvol_hour"),"· variazione %",q.get("change_hour"),"· obsoleto",q.get("stale",False))
+          print("\n|Portafoglio|Valore €|Liquidità €|Aperte|Chiuse|In attesa|\n|---|---:|---:|---:|---:|---:|")
+          for k,b in sorted(d["paper"]["books"].items()):
+              print(f'|{k}|{b["value"]:.2f}|{b["cash"]:.2f}|{len(b["open"])}|{len(b["closed"])}|{len(d["paper"].get("waiting",{}).get(k,{}))}|')
+          print("\nErrori portafogli",len(d["paper"]["errors"]),"· errori job",len(d.get("job_errors",[])))
+          assert i["updated"]>="2026-12-18T15:45:00" and i["success"] and outcomes.get("deploy")=="success"
+          PY
