@@ -6,6 +6,7 @@ permissions:
   contents: read
 jobs:
   verify:
+    name: "Scansioni off ${{ vars.ENABLE_SCANS == '0' }} / Watchdog off ${{ vars.ENABLE_WATCHDOG == '0' }} / Push off ${{ vars.ENABLE_PUSH == '0' }} / Pages on ${{ vars.ENABLE_PAGES == '1' }} / sicurezza ${{ (vars.ENABLE_SCANS || '0') == '0' && (vars.ENABLE_WATCHDOG || '0') == '0' && (vars.ENABLE_PUSH || '0') == '0' }}"
     runs-on: ubuntu-latest
     steps:
       - name: Controllo interruttori senza avvio
