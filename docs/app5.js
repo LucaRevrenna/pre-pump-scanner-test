@@ -87,7 +87,7 @@ function file5(obj, name) {
     };
   return new File(
     [safeFile5(obj ?? null, 0)],
-    "PRE-PUMP-5.0.1-" +
+    "PRE-PUMP-" + UI_VERSION + "-" +
       name +
       "-" +
       new Date().toISOString().replaceAll(":", "-") +
@@ -168,7 +168,7 @@ function health5(m) {
     title.textContent += " · dati assenti o obsoleti";
   const exp = data.experiment || { days: 0, sessions: 0 };
   const heading = document.createElement("h2");
-  heading.textContent = "PRE-PUMP SCANNER 5.0.1 · Giorno Zero";
+  heading.textContent = "Motore 5.0.1 · Giorno Zero";
   const info = document.createElement("p");
   info.textContent =
     (exp.started
@@ -323,9 +323,48 @@ function health5(m) {
     disclosure5(card, "Età delle quotazioni e indicatori sperimentali", ages);
   if (data.secondary?.length)
     card.append("Qualificati secondari · " + data.secondary.join(", "));
+  const advanced = document.createElement("details");
+  advanced.className = "diagnostics51";
+  const advancedTitle = document.createElement("summary");
+  advancedTitle.textContent = "Diagnostica avanzata";
+  advanced.append(advancedTitle, ...Array.from(card.childNodes));
+  const statusLine = document.createElement("p");
+  statusLine.className = "automation51";
+  statusLine.textContent = offline5 ? "OFFLINE · dati salvati" :
+    flags?.scans === true ? "Scansioni automatiche abilitate" :
+    flags?.scans === false ? "Scansioni automatiche disattivate" : "Stato automazioni non rilevato";
+  statusLine.classList.toggle("running51", !offline5 && flags?.scans === true);
+  const updated = document.createElement("small");
+  const needsCheck = !at || offline5 || Date.now() - Date.parse(at) > 12 * 3600000;
+  updated.textContent = !exp.started ? "In attesa di avvio" :
+    "Ultima scansione: " + shortDate5(at) + (needsCheck ? " · dati da verificare" : "");
+  const totals = document.createElement("div");
+  totals.className = "dashboard51";
+  const coverage = Number.isFinite(c?.covered) ? c.covered :
+    Number.isFinite(data.coverage) ? data.coverage : null;
+  for (const [label, value] of [
+    ["Titoli con dati", coverage == null ? "—" : coverage.toLocaleString("it-IT")],
+    ["Opportunità qualificate", data.rows.filter(r => r.qualified === true).length],
+  ]) {
+    const box = document.createElement("div");
+    const small = document.createElement("small");
+    small.textContent = label;
+    const strong = document.createElement("strong");
+    strong.textContent = value;
+    box.append(small, strong);
+    totals.append(box);
+  }
+  card.append(statusLine, updated, totals);
+  if (state !== "normale" && at && exp.started) {
+    const note = document.createElement("small");
+    note.textContent = "Ultima scansione " + state + " · alcuni dati potrebbero mancare.";
+    card.append(note);
+  }
+  card.append(advanced);
   m.prepend(card);
 }
 function show(p) {
+  companyRows51.clear();
   const min = data.thresholds?.min_score ?? 60;
   if (!get("filterVersion5", false)) {
     if (filters.score === 65 && !filters.only && filters.rv === 3)
@@ -512,6 +551,7 @@ function show(p) {
           {
             ...optimization43(),
             version: "5.0.1",
+            interfaceVersion: UI_VERSION,
             configuration: data.algorithm_config || data.paper?.config,
             thresholds: data.thresholds || {
               min_score: 60,
@@ -617,6 +657,7 @@ function show(p) {
       d.append(a);
     }
   }
+  simplifyPage51(p, m);
 }
 const style5 = document.createElement("style");
 style5.textContent =
@@ -721,3 +762,399 @@ function restoreManual5(raw) {
   }
   save("manual5-zero01", b);
 }
+
+
+// Version 5.1 is a presentation layer. The signal algorithm and export schema stay 5.0.1.
+const UI_VERSION = "5.1";
+const positive51 = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
+const probabilityValue51 = (x) =>
+  typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 100;
+const percent51 = (x) =>
+  typeof x === "number" && Number.isFinite(x)
+    ? (x > 0 ? "+" : "") + x.toLocaleString("it-IT", { maximumFractionDigits: 2 }) + "%"
+    : "—";
+const plainPercent51 = (x) =>
+  probabilityValue51(x) ? x.toLocaleString("it-IT", { maximumFractionDigits: 1 }) + "%" : "n/d";
+const price51 = (x, currency) =>
+  positive51(x)
+    ? x.toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: x < .01 ? 6 : x < 1 ? 4 : 2 }) + " " + (currency || "")
+    : "Non disponibile";
+
+function currentQuote51(r) {
+  const intraday = data.intraday?.[r.symbol];
+  const q = [];
+  const add = (value, at, source) => {
+    const ts = Date.parse(at);
+    if (positive51(value) && Number.isFinite(ts) && ts <= Date.now() + 60000)
+      q.push({ value, at, ts, source });
+  };
+  if (intraday?.closed === true && !intraday.stale && !intraday.split_blocked &&
+      intraday.currency === r.currency && intraday.classification_verified === true)
+    add(intraday.price, intraday.end, "Intraday");
+  if (r.price_source === "intraday")
+    add(r.latest, r.latest_intraday_time || r.quote?.time, "Intraday");
+  else if (r.latest_date)
+    add(r.latest, r.latest_date, "Ultimo prezzo registrato");
+  const dailyAt = (date) => typeof r.quote_time === "string" && typeof date === "string" &&
+    r.quote_time.slice(0,10) === date.slice(0,10) ? r.quote_time : date || r.quote_time;
+  add(r.latest_price, dailyAt(r.latest_price_date), "Chiusura giornaliera");
+  add(r.price, dailyAt(r.date), "Chiusura giornaliera");
+  return q.sort((a, b) => b.ts - a.ts)[0] || null;
+}
+
+// Controlled Italian sector labels; the actual provider business summary is
+// separately available in its original language. No generated corporate facts.
+const industries51 = {
+  "Information Technology Services": "Servizi informatici e digitali per altre imprese",
+  "Infrastructure Operations": "Gestione di infrastrutture",
+  "Software - Infrastructure": "Software per infrastrutture informatiche",
+  "Software - Application": "Sviluppo di applicazioni software",
+  "Biotechnology": "Ricerca e sviluppo nel campo delle biotecnologie",
+  "Drug Manufacturers - Specialty & Generic": "Produzione di farmaci specializzati e generici",
+  "Medical Devices": "Dispositivi e tecnologie per il settore medico",
+  "Medical Instruments & Supplies": "Strumenti e forniture per il settore medico",
+  "Semiconductors": "Progettazione o produzione di semiconduttori",
+  "Semiconductor Equipment & Materials": "Materiali e strumenti per la produzione di semiconduttori",
+  "Insurance Brokers": "Intermediazione assicurativa",
+  "Consulting Services": "Servizi di consulenza per le imprese",
+  "Aerospace & Defense": "Industria aerospaziale e difesa",
+  "Specialty Industrial Machinery": "Macchinari industriali specializzati",
+  "Electrical Equipment & Parts": "Apparecchiature e componenti elettrici",
+  "Solar": "Tecnologie per l'energia solare",
+  "Uranium": "Settore dell'uranio",
+  "Other Industrial Metals & Mining": "Estrazione e lavorazione di metalli industriali",
+  "Gold": "Industria dell'oro",
+  "Silver": "Industria dell'argento",
+  "Copper": "Industria del rame",
+  "Oil & Gas E&P": "Esplorazione e produzione di petrolio e gas",
+  "Auto Manufacturers": "Produzione di autoveicoli",
+  "Internet Content & Information": "Contenuti e servizi informativi online",
+  "Capital Markets": "Servizi e attività nei mercati finanziari",
+  "Banks - Regional": "Servizi bancari regionali",
+  "Communication Equipment": "Apparecchiature per le telecomunicazioni",
+  "Entertainment": "Intrattenimento e contenuti",
+  "Computer Hardware": "Hardware informatico",
+  "Telecom Services": "Servizi di telecomunicazione",
+  "Electronic Components": "Componenti elettronici",
+  "Consumer Electronics": "Elettronica di consumo",
+  "Business Equipment & Supplies": "Attrezzature e forniture per aziende",
+  "Real Estate Services": "Servizi immobiliari",
+  "REIT - Specialty": "Investimenti in immobili specializzati",
+  "Specialty Business Services": "Servizi specializzati alle imprese",
+  "Health Information Services": "Servizi informativi per il settore sanitario",
+  "Packaged Foods": "Produzione o commercializzazione di alimenti confezionati",
+  "Restaurants": "Ristorazione",
+};
+const sectors51 = {
+  Technology: "Tecnologia", Healthcare: "Salute e scienze della vita",
+  Industrials: "Industria", "Financial Services": "Servizi finanziari",
+  Energy: "Energia", "Basic Materials": "Materie prime",
+  "Consumer Cyclical": "Beni e servizi di consumo ciclici",
+  "Consumer Defensive": "Beni di consumo essenziali",
+  "Communication Services": "Comunicazioni", Utilities: "Servizi di pubblica utilità",
+  "Real Estate": "Immobiliare",
+};
+// Direct terms present in the business summary, not inferred financial advice.
+const topicTerms51 = [
+  [/\boutsourcing\b/i, "servizi esternalizzati"],
+  [/\bcustomer (support|service|experience)\b/i, "assistenza e servizi ai clienti"],
+  [/\bartificial intelligence\b/i, "intelligenza artificiale"],
+  [/\bdata annotation\b/i, "annotazione dei dati"],
+  [/\bparking\b/i, "parcheggi"],
+  [/\bcryopreservat(?:ion|ive)\b/i, "crioconservazione"],
+  [/\bcell therap(?:y|ies)\b/i, "terapie cellulari"],
+  [/\bclinical trials?\b/i, "studi clinici"],
+  [/\bsemiconductors?\b/i, "semiconduttori"],
+  [/\bcloud computing\b/i, "servizi cloud"],
+  [/\bcybersecurity\b/i, "sicurezza informatica"],
+  [/\b(?:battery|batteries)\b/i, "batterie"],
+  [/\bsolar (energy|power|panels?)\b/i, "energia solare"],
+  [/\burgent care\b/i, "assistenza ambulatoriale urgente"],
+  [/\binsurance\b/i, "assicurazioni"],
+  [/\bmining\b/i, "attività mineraria"],
+  [/\brobotics\b/i, "robotica"],
+];
+function profile51(r) {
+  const raw = r.company_profile || {};
+  const topic = typeof raw.business_summary === "string" ? raw.business_summary : "";
+  const areas = topicTerms51.filter(([pattern]) => pattern.test(topic)).map(([, label]) => label);
+  const description = Object.hasOwn(industries51, r.industry) ? industries51[r.industry] : null;
+  const sector = Object.hasOwn(sectors51, r.sector) ? sectors51[r.sector] : r.sector;
+  const link = "https://finance.yahoo.com/quote/" + encodeURIComponent(r.symbol) + "/profile/";
+  const stamp = positive51(raw.observed_at) ? shortDate5(raw.observed_at * 1000) : "n/d";
+  return `<section class="section51"><h3>Di cosa si occupa</h3>
+    <p>${esc(description || (sector ? "Settore: " + sector : "Attività non ancora disponibile"))}.${!description && r.industry ? " Classificazione: " + esc(r.industry) + "." : ""}</p>
+    ${areas.length ? "<p><strong>Ambiti citati nel profilo:</strong> " + esc(areas.join(", ")) + ".</p>" : ""}
+    ${topic ? `<details><summary>Descrizione originale (estratto)</summary><p>${esc(topic)}</p><small>Fonte Yahoo Finance · acquisito ${esc(stamp)}</small></details>` : '<small>Descrizione dettagliata non ancora acquisita; il settore non descrive necessariamente tutti i prodotti.</small>'}
+    <p><a href="${esc(link)}" target="_blank" rel="noopener noreferrer">Profilo e attività su Yahoo Finance</a></p></section>`;
+}
+function analyst51(r, quote) {
+  const profile = r.company_profile || {};
+  const t = profile.analyst_targets;
+  const at = profile.observed_at;
+  const ageDays = positive51(at) ? (Date.now() - at * 1000) / 86400000 : Infinity;
+  const valid = t && [t.low, t.mean, t.high, t.count].every(positive51) &&
+    Number.isInteger(t.count) && t.low <= t.mean && t.mean <= t.high &&
+    t.currency === r.currency && ageDays >= -1/24 && ageDays <= 30;
+  if (!valid)
+    return '<section class="section51"><h3>Target degli analisti · 12 mesi</h3><p class="muted51">Non disponibili o non aggiornati.</p><small>Non vengono generati target quando manca un consenso verificabile nei dati acquisiti.</small></section>';
+  const price = quote?.value;
+  const comparable = positive51(price) && !r.stale && !r.split_blocked &&
+    !offline5 && Date.now() - quote.ts <= 4 * 86400000 && quote.ts >= at * 1000 - 4 * 86400000 &&
+    [t.low,t.mean,t.high].every(v => Number.isFinite(100 * (v / price - 1)));
+  const labels = [["Minimo", t.low], ["Medio", t.mean], ["Massimo", t.high]];
+  const pct = (v) => comparable ? percent51((v / price - 1) * 100) : "—";
+  const values = labels.map(([label, v]) =>
+    `<div><small>${label}</small><strong>${esc(price51(v, t.currency))}</strong>${comparable ? `<span class="${v >= price ? "pos51" : "neg51"}">${pct(v)}</span>` : ""}</div>`).join("");
+  let chart = "";
+  if (comparable) {
+    // All coordinates derive from validated finite numeric prices. Exact values are
+    // displayed outside the graph, so equal or near-equal targets remain readable.
+    const bottom = Math.min(price, t.low), top = Math.max(price, t.high);
+    const scale = top - bottom || top * .1;
+    const y = (v) => 112 - (v - bottom) / scale * 88;
+    const start = y(price);
+    const ends = labels.map(([, v]) => y(v));
+    const pathColor = t.mean >= price ? "#15803d" : "#c24141";
+    chart = `<svg class="forecast51" viewBox="0 0 300 138" role="img" aria-label="Confronto del prezzo rilevato con i tre target degli analisti">
+      <path d="M22 ${start} L266 ${ends[0]} L266 ${ends[2]} Z" fill="${pathColor}" opacity=".10"/>
+      ${ends.map((end, i) => `<line x1="22" y1="${start}" x2="266" y2="${end}" stroke="${labels[i][1] >= price ? "#15803d" : "#c24141"}" stroke-width="${i===1?2.5:1.5}" stroke-dasharray="${i===1?"5 3":"3 5"}"/><circle cx="266" cy="${end}" r="${i===1?4:3}" fill="currentColor"/>`).join("")}
+      <circle cx="22" cy="${start}" r="5" fill="#2563eb"/>
+      <text x="12" y="132" font-size="10">Prezzo rilevato</text><text x="288" y="132" text-anchor="end" font-size="10">Target 12 mesi</text></svg>`;
+  }
+  return `<section class="section51"><h3>Target degli analisti · 12 mesi</h3>
+    <div class="targetLead51"><small>Prezzo obiettivo medio</small><strong>${esc(price51(t.mean, t.currency))}</strong>
+    ${comparable ? `<span class="${t.mean >= price ? "pos51" : "neg51"}">${pct(t.mean)}</span>` : "<small>Variazione non calcolabile con l'ultima quotazione disponibile.</small>"}</div>
+    ${chart}<div class="targets51">${values}</div>
+    <small>${t.count} ${t.count === 1 ? "opinione" : "opinioni"} · Yahoo Finance · dati acquisiti ${esc(shortDate5(at * 1000))}. Target, non probabilità né limiti di perdita.</small></section>`;
+}
+function frequency51(comparison, threshold, days) {
+  if (!comparison?.sufficient) return null;
+  const value = days === 90 ? comparison.prob?.[threshold] :
+    days === 10 && threshold === 10 ? comparison.short?.up :
+    comparison.by_time?.[threshold]?.[days]?.percent;
+  return probabilityValue51(value) ? value : null;
+}
+function probabilityRows51(r, days) {
+  const c = r.comparison || {};
+  const draw = (label, v, negative = false) => `<div class="probRow51"><div><span>${label}</span><strong>${v === null ? "n/d" : plainPercent51(v)}</strong></div>
+    <div class="track51"><span class="${negative ? "risk51" : "gain51"}" style="width:${v === null ? 0 : v}%"></span></div></div>`;
+  let down = c.sufficient ? (days === 90 ? c.down?.[10] : days === 10 ? c.short?.down : null) : null;
+  if (!probabilityValue51(down)) down = null;
+  return [10, 20, 50, 100, 500, 1000].map((n) => draw("Rialzo del " + n + "%", frequency51(c, n, days))).join("") +
+    '<div class="riskBox51">' + draw("Ribasso del 10%", down, true) + '</div>';
+}
+function probabilities51(r) {
+  const c = r.comparison || {};
+  const median = c.sufficient && positive51(c.timing?.[20]) ? c.timing[20] : null;
+  return `<section class="section51"><h3>Potenziale di crescita secondo lo scanner</h3>
+    <small>Frequenze riscontrate su casi storici simili. Non sono probabilità predittive validate.</small>
+    <label class="horizon51">Orizzonte <select class="horizonSelect51" aria-label="Orizzonte temporale">
+      ${[5, 10, 20, 60, 90].map((d) => `<option value="${d}" ${d === 90 ? "selected" : ""}>${d} sedute</option>`).join("")}</select></label>
+    <div class="probabilities51">${probabilityRows51(r, 90)}</div>
+    <small>${c.sufficient ? esc(c.n) + " eventi · " + esc(c.companies) + " aziende. " : "Campione non sufficiente. "}n/d = dato non stimabile. Rialzi e ribassi possono verificarsi nello stesso periodo; le frequenze non si sommano.</small>
+    ${median === null ? "" : `<p><strong>Tempistica storica +20%:</strong> ${num(median, 0)} sedute mediane tra i soli casi che hanno raggiunto il rialzo entro 90 sedute. Non è una previsione.</p>`}</section>`;
+}
+function reason51(r) {
+  if (!r.qualified) return "Titolo in osservazione: non soddisfa tutti i criteri dello scanner.";
+  const reasons = [];
+  if (positive51(r.rvol) && r.rvol >= (data.thresholds?.rvol ?? 3))
+    reasons.push("il volume degli scambi è circa " + num(r.rvol, 1).replace(".", ",") + " volte la media");
+  if (r.obv === true) reasons.push("l'andamento dei volumi mostra accumulo tecnico");
+  if (positive51(r.compression) && r.compression < .8) reasons.push("le oscillazioni dei prezzi si sono ridotte");
+  return reasons.length ? "Segnale tecnico: " + reasons.join("; ") + ". Non garantisce un rialzo." : "Segnale qualificato secondo i criteri tecnici dello scanner.";
+}
+function simpleDetail51(r, advanced) {
+  const q = currentQuote51(r);
+  const stale = r.stale || r.split_blocked || offline5 ||
+    (q && Date.now() - q.ts > 4 * 86400000);
+  const change = Number.isFinite(r.change) ? r.change : null;
+  const rise20 = frequency51(r.comparison, 20, 90);
+  const down10 = r.comparison?.sufficient ? r.comparison.down?.[10] : null;
+  const p = q ? price51(q.value, r.currency) : "Non disponibile";
+  const trading = r.tradingview_symbol ? "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(r.tradingview_symbol) : "https://www.tradingview.com/symbols/?query=" + encodeURIComponent(r.symbol);
+  return `<article class="company51">
+    <div class="companyTop51"><div><small>${esc(r.symbol)} · ${esc(r.exchange || "Mercato n/d")}</small><h3>${esc(r.name || r.symbol)}</h3></div><span class="score51">${Number.isFinite(r.score) ? num(r.score, 0) + "/100" : "—"}</span></div>
+    <div class="quote51"><small>Ultimo prezzo rilevato</small><strong>${esc(p)}</strong><small>${q ? esc(q.source + " · " + (typeof q.at === "string" && q.at.length === 10 ? q.at.split("-").reverse().join("/") : shortDate5(q.at))) : "Data non disponibile"}${stale ? " · dato da verificare" : ""}</small> · <small>Giornaliera ${percent51(change)}</small></div>
+    <small>Casi storici simili entro 90 sedute (non previsioni)</small><div class="quick51"><div><small>Rialzo +20%</small><strong>${plainPercent51(rise20)}</strong></div><div><small>Ribasso −10%</small><strong>${plainPercent51(down10)}</strong></div></div>
+    <details class="companyOpen51" ${location.hash.slice(1) === r.symbol ? "open" : ""}>
+      <summary>Apri scheda azienda</summary>
+      <button class="favorite51" data-fav="${esc(r.symbol)}">${fav.includes(r.symbol) ? "Rimuovi preferito" : "Salva preferito"}</button>
+      ${profile51(r)}
+      <section class="section51"><h3>Perché è stata selezionata</h3><p>${esc(reason51(r))}</p></section>
+      ${analyst51(r,q)}${probabilities51(r)}
+      <section class="section51"><h3>Rischi e ingresso teorico</h3><p>Un rialzo non è garantito. I titoli speculativi possono perdere anche gran parte del valore.</p>
+      ${positive51(r.turnover_eur) ? `<p>Controvalore scambiato nell'analisi: ${esc(price51(r.turnover_eur,"EUR"))}.${r.turnover_eur < 500000 ? " Scambi contenuti: ingresso e uscita possono essere difficili." : ""}</p>` : ""}
+      ${positive51(r.entry) ? `<p>Livello tecnico d'ingresso: <b>${esc(price51(r.entry,r.currency))}</b>. Ingresso teorico alla conferma della rottura, non un ordine di acquisto.</p>` : "<p>Livello d'ingresso non disponibile.</p>"}
+      <p><a href="${esc(trading)}" target="_blank" rel="noopener noreferrer">Grafico TradingView</a> · ${verified.includes(r.symbol) ? "Fineco verificato da te" : "Disponibilità su Fineco da verificare"}</p></section>
+      <details class="technical51"><summary>Analisi tecnica avanzata</summary>${advanced.replace(/<details open>/g, "<details>")}</details>
+      <button type="button" class="close-analysis" data-click="closeAnalysis">Chiudi scheda azienda</button>
+    </details>
+  </article>`;
+}
+
+// Selects in dynamically created cards (including search results) use delegation.
+document.addEventListener("change", (e) => {
+  if (!e.target.matches(".horizonSelect51")) return;
+  const container = e.target.closest(".company51");
+  if (!container) return;
+  const r = companyRows51.get(container.dataset.companyKey);
+  if (!r) return;
+  const days = Number(e.target.value);
+  if ([5,10,20,60,90].includes(days))
+    container.querySelector(".probabilities51").innerHTML = probabilityRows51(r, days);
+});
+const companyRows51 = new Map();
+let companyKey51 = 0;
+function registeredDetail51(r, advanced) {
+  const key = String(++companyKey51);
+  companyRows51.set(key, r);
+  return simpleDetail51(r, advanced).replace('<article class="company51">', '<article class="company51" data-company-key="' + key + '">');
+}
+function simplifyPage51(p, m) {
+  // Retain every existing section; move technical-only content into native disclosures.
+  const children = [...m.children];
+  const titleOf = (a) => a.querySelector(":scope > h2")?.textContent || "";
+  const optimize = children.find((a) => titleOf(a) === "Ottimizza algoritmo");
+  if (optimize) {
+    optimize.id = "optimize51";
+    optimize.classList.add("optimize51");
+    const shares = optimize.querySelector(".share43");
+    const download = [...optimize.children].find(x => x.textContent === "Scarica file per ChatGPT");
+    const more = document.createElement("details");
+    const label = document.createElement("summary");
+    label.textContent = "Altre opzioni di esportazione";
+    more.append(label);
+    for (const node of [...optimize.children]) {
+      if (node.tagName !== "H2" && node !== shares && node !== download)
+        more.append(node);
+    }
+    optimize.append(more);
+
+  }
+  if (p === "scan") {
+    const advanced = m.querySelector(".diagnostics51");
+    for (const node of children) {
+      const title = titleOf(node);
+      const summary = node.querySelector(":scope > summary")?.textContent || "";
+      if (["Radar settoriale", "Calendario catalizzatori",
+        "Post-Market Radar sperimentale", "Machine learning sperimentale"].includes(title) ||
+        /^(Errori dati|Strumenti esclusi|Osservazione non qualificata|Esportazioni per titolo)/.test(summary))
+        advanced?.append(node);
+      if (node.tagName === "H2" && node.textContent.startsWith("⚡ PUMP IN CORSO") &&
+          node.nextElementSibling?.textContent === "Nessun segnale recente.") {
+        const empty = node.nextElementSibling;
+        advanced?.append(node, empty);
+      }
+    }
+  }
+  if (p === "paper") {
+    const comparison = children.find(a => titleOf(a) === "Confronto strategie");
+    if (comparison) {
+      const more = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "Drawdown e statistiche dettagliate";
+      more.append(summary, ...[...comparison.children].filter(x => x.tagName !== "H2"));
+      const table = document.createElement("table");
+      table.className = "portfolioTable51";
+      table.innerHTML = "<thead><tr><th>Strategia</th><th>Valore</th><th>Netto stimato</th></tr></thead>";
+      const tbody = table.createTBody();
+      const all = trades5(allBooks43());
+      for (const [k, b] of Object.entries(data.paper?.books || {}).sort(([a],[b]) => a.localeCompare(b))) {
+        const positions = all.filter(t => t.strategy === k && t.estimated && t.exit == null);
+        const net = positions.length === Object.keys(b.open || {}).length &&
+          positions.every(t => Number.isFinite(t.netEUR)) && Number.isFinite(b.cash)
+          ? b.cash + positions.reduce((acc,t) => acc + t.cost + t.netEUR,0) : null;
+        const row = tbody.insertRow();
+        for (const value of [k, Number.isFinite(b.value) ? b.value.toLocaleString("it-IT",{maximumFractionDigits:2})+" €" : "—",
+          net !== null && positive51(b.initial) ? percent51((net/b.initial-1)*100) : "n/d"]) {
+          row.insertCell().textContent = value;
+        }
+      }
+      comparison.append(table);
+      const note = document.createElement("small");
+      note.textContent = "Netto stimato dopo i costi di uscita dalle posizioni aperte; esclusa fiscalità. Investimenti virtuali.";
+      comparison.append(note, more);
+      m.prepend(comparison);
+    }
+    for (const a of children) {
+      const title = titleOf(a);
+      const h3 = a.querySelector(":scope > h3")?.textContent;
+      if (h3?.startsWith("Strategia ") || ["Confronto ingressi", "Benchmark indicativi (20 sedute, USD)", "Condivisione singola strategia", "Confronto tutti i portafogli"].includes(title)) {
+        const d = document.createElement("details"), summary = document.createElement("summary");
+        summary.textContent = h3 || title;
+        d.append(summary);
+        a.before(d);
+        d.append(a);
+      }
+    }
+  }
+}
+const style51 = document.createElement("style");
+style51.textContent = `
+body { max-width: 860px; line-height: 1.48; }
+h1 { margin: 8px 0 4px; letter-spacing: -.025em; }
+#status { font-size: .83em; margin: 4px 0 14px; opacity: .8; }
+nav { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 7px; }
+nav button { margin: 0; font-weight: 600; min-height: 48px; }
+nav button[data-click="optimize"] { background: var(--accent); color: var(--card); }
+article, .diagnostics51, .companyOpen51, .technical51 { border: 1px solid color-mix(in srgb,var(--fg) 14%,transparent); }
+article { padding: 16px; border-radius: 16px; box-shadow: 0 2px 8px #0000000a; }
+h2 { font-size: 1.2em; margin: 13px 0; }
+h3 { font-size: 1.12em; margin: 6px 0 12px; }
+small,.muted51 { font-size: .88em; opacity: .9; color: var(--fg); }
+.automation51 { font-size: 1.05em; font-weight: 700; margin: 0 0 4px; }
+.running51:before { content: ""; display: inline-block; width: .68em; height: .68em; border-radius: 50%; background: #16a34a; margin-right: .55em; }
+.dashboard51,.quick51,.targets51 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 14px 0; }
+.dashboard51 > div,.quick51 > div,.targets51 > div { background: color-mix(in srgb,var(--fg) 6%,var(--card)); padding: 11px; border-radius: 10px; min-width: 0; }
+.dashboard51 strong,.quick51 strong,.targets51 strong,.targets51 span,.quote51 strong,.targetLead51 strong { display: block; font-size: 1.22em; font-variant-numeric: tabular-nums; }
+.dashboard51 strong { font-size: 1.75em; }
+.diagnostics51,.companyOpen51,.technical51 { padding: 0 10px; border-radius: 10px; margin-top: 12px; }
+.diagnostics51 summary,.technical51 summary { font-size: .92em; }
+.companyTop51 { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.companyTop51 h3 { font-size: 1.25em; }
+.score51 { display: block; background: color-mix(in srgb,var(--accent) 15%,var(--card)); border-radius: 8px; padding: 8px; white-space: nowrap; font-size: .86em; font-weight: 700; }
+.quote51 { margin: 14px 0; }
+.quote51 strong,.targetLead51 strong { font-size: 1.85em; letter-spacing: -.035em; }
+.favorite51 { font-size: .9em; margin: 0; }
+.companyOpen51 { margin: 12px 0 0; padding: 0 12px; }
+.companyOpen51 > summary { color: var(--accent); font-weight: 750; padding: 14px 0; }
+.section51 { border-top: 1px solid color-mix(in srgb,var(--fg) 17%,transparent); padding: 14px 0; }
+.section51 p { margin: 6px 0 10px; }
+.section51 h3 { margin: 0 0 9px; }
+.targetLead51 { margin-top: 13px; }
+.targetLead51 span { font-size: 1.3em; font-weight: 700; }
+.forecast51 { width: 100%; max-height: 220px; margin: 12px 0 0; color: var(--fg); }
+.targets51 { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.targets51 > div { padding: 8px 5px; text-align: center; }
+.targets51 strong { font-size: 1.02em; }
+.targets51 span { font-size: .92em; }
+.horizon51 { display: flex; justify-content: space-between; gap: 5px; align-items: center; margin: 16px 0; font-weight: 650; }
+.probRow51 { margin: 12px 0; }
+.probRow51 > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .94em; }
+.track51 { height: 9px; border-radius: 6px; background: color-mix(in srgb,var(--fg) 12%,var(--card)); margin-top: 6px; overflow: hidden; }
+.track51 span { display: block; height: 100%; border-radius: inherit; }
+.gain51 { background: #16834a; } .risk51 { background: #d34b4b; }
+.pos51 { color: #167447; } .neg51 { color: #b02c37; }
+body[data-dark51="true"] .pos51 { color: #b3f5c5; } body[data-dark51="true"] .neg51 { color: #ffd0d0; }
+body:has(.running51) article.health5 { border-left-color: #16a34a; }
+.riskBox51 { margin: 18px 0 12px; border-top: 1px solid color-mix(in srgb,var(--fg) 20%,transparent); padding-top: 5px; }
+.optimize51 { box-shadow: none; }
+.optimize51 h2 { margin: 0 0 8px; }
+.optimize51 .share43 { margin: 5px 0; display: block; }
+.optimize51 .share43 button { background: var(--accent); color: var(--card); font-weight: 700; }
+.optimize51 > button { width: 100%; margin: 4px 0; }
+.history51 h3 { margin: 7px 0; }
+.portfolioTable51 { font-size: .94em; table-layout: fixed; }
+.portfolioTable51 td,.portfolioTable51 th { padding: 8px 4px; }
+.portfolioTable51 td:nth-child(2),.portfolioTable51 td:nth-child(3) { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  body { padding: 12px; }
+  nav { grid-template-columns: 1fr 1fr; }
+  article { padding: 12px; }
+  .companyOpen51 { padding: 0 9px; }
+  .targets51 { gap: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) { .track51 span { transition: width .2s ease; } }
+`;
+document.head.append(style51);

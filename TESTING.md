@@ -32,3 +32,8 @@ Usare i comandi in README.md in una copia isolata. `python -m unittest discover`
 ## Giorno Zero
 
 Eseguire `python dayzero.py verify`, `python -m unittest discover` e `python browser_check.py`. I test in test_dayzero.py lavorano in cartelle temporanee, controllano anche il calendario, la ripetizione del dispatch, le impronte LEGACY se il commit è disponibile e la prima selezione con osservazioni simulate. Il workflow di verifica scarica la cronologia completa. Chromium prova lo stato in attesa e poi una copia sintetica avviata. Per i risultati del campione finanziario vedere [GIORNO_ZERO.md](GIORNO_ZERO.md).
+
+
+## 5.1 – Interfaccia semplificata
+
+Prove locali eseguite su copia: `python -m unittest -v test_company_profile` (3/3), `node test_ui51.cjs` (logica di preventivi/consenso, orizzonti, frequenze mancanti, prezzi e escaping), `node --check docs/*.js` (singoli file), compilazione Python dei file modificati. Il browser Chromium locale non è utilizzabile (eseguibile mancante), e non sono installate tutte le dipendenze del motore. Il collaudo di regressione completo resta al workflow Test isolati della PR. Aggiornato browser_check.py per verificare card, orizzonte, target e diagnostica collassata oltre ai test PWA/esportazioni precedenti. Nessuna prova Android fisica, nessuna chiamata Yahoo reale nel collaudo 5.1, nessun invio, nessuna pubblicazione. Prima del merge controllare esito CI e confronto file rispetto al main corrente. Dopo il merge aggiornare l'app e attendere la normale cache metadata (fino a circa 24 h) per i profili dei titoli.

@@ -119,7 +119,8 @@ def run():
                                 "navigator.serviceWorker.ready.then(r=>{r.update()})"
                             )
                         page.wait_for_selector(".health5")
-                        assert "5.0.1" in page.locator(".health5").inner_text()
+                        assert "5.1" in page.locator("h1").inner_text()
+                        assert "5.0.1" in page.locator(".health5").text_content()
                         assert (
                             page.evaluate(
                                 "localStorage.getItem('optimization5-zero01')"
@@ -163,7 +164,8 @@ def run():
                     ]
                     page.reload()
                     page.wait_for_selector(".health5")
-                    assert "SECOND1, SECOND2" in page.locator(".health5").inner_text()
+                    assert "SECOND1, SECOND2" in page.locator(".health5").text_content()
+                    assert not page.locator(".diagnostics51").evaluate("d=>d.open")
                     print("ms", width, page.evaluate("performance.now()"))
                     for tab in ["history", "paper", "fav", "settings", "scan"]:
                         page.evaluate("(tab)=>show(tab)", tab)
@@ -177,7 +179,9 @@ def run():
                         len(payload["books"]["automatic"]["books"]) == 11
                         and "manual" in payload["books"]
                     )
-                    assert "Giorno Zero" in page.locator(".health5").inner_text()
+                    assert "Giorno Zero" in page.locator(".health5").text_content()
+                    assert payload["interfaceVersion"] == "5.1"
+                    assert payload["version"] == "5.0.1"
                     assert page.evaluate("localStorage.getItem('manual42')") == "legacy"
                     assert payload["experiment"] == baseline["experiment"]
                     assert payload["data"] == baseline
@@ -201,6 +205,7 @@ def run():
                     assert payload["experimental"]
                     import gzip
 
+                    page.locator("#optimize51 > details > summary").click()
                     with page.expect_download() as zipped:
                         page.get_by_text(
                             "Scarica archivio completo compresso", exact=True
@@ -240,6 +245,7 @@ def run():
                     assert (
                         json.loads(backup.value.path().read_text())["data"] == baseline
                     )
+                    page.locator("#optimize51 > details > summary").click()
                     page.get_by_text("Copia prompt breve", exact=True).click()
                     assert "PRE-PUMP" in page.evaluate("window.copied")
                     page.get_by_text(
@@ -306,6 +312,29 @@ def run():
                     assert page.locator(
                         'a[href^="https://www.tradingview.com/"]'
                     ).count()
+                    page.evaluate("""() => {
+                      const r=data.rows[0];
+                      r.comparison={sufficient:true,n:100,companies:70,prob:{10:60,20:40,50:15,100:5,500:null,1000:null},
+                        by_time:{20:{5:{percent:4},10:{percent:8}}},short:{up:20,down:30},down:{10:55},timing:{20:25}};
+                      r.industry="Information Technology Services";
+                      r.company_profile={source:"Yahoo Finance",observed_at:Date.now()/1000,
+                        business_summary:"Offers outsourcing services.",
+                        analyst_targets:{low:5,mean:15,high:22,count:3,currency:"EUR"}};
+                      show("scan");
+                    }""")
+                    company = page.locator(".company51").first
+                    assert not company.locator(".companyOpen51").evaluate("d=>d.open")
+                    company.locator(".companyOpen51 > summary").click()
+                    assert company.locator(".forecast51").is_visible()
+                    assert "servizi esternalizzati" in company.inner_text()
+                    assert "40%" in company.locator(".probabilities51").inner_text()
+                    company.locator(".horizonSelect51").select_option("5")
+                    assert "4%" in company.locator(".probabilities51").inner_text()
+                    assert "Non sono probabilità predittive validate" in company.inner_text()
+                    assert not company.locator(".technical51").evaluate("d=>d.open")
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    company.locator(".companyOpen51 > button.close-analysis").click()
+                    assert not company.locator(".companyOpen51").evaluate("d=>d.open")
                     page.locator("[data-isin]").first.evaluate("b=>b.click()")
                     assert page.evaluate("window.copied") == "US0378331005"
                     page.evaluate("""() => {
@@ -385,3 +414,4 @@ def run():
 
 if __name__ == "__main__":
     run()
+

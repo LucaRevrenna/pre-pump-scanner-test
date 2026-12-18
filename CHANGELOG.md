@@ -30,3 +30,14 @@ Replay incrementale e archivio orario, basi condivise, frazioni e rettifiche mul
 ## 5.0 — Giorno Zero in attesa di autorizzazione
 
 Separazione degli archivi PRE 5.0, nuovi portafogli e registri, protezione del primo avvio, controlli temporali, nuova cache PWA, esportazioni datate e ricostruzione finanziaria sperimentale. [Dettagli e recupero](GIORNO_ZERO.md).
+
+
+## 5.1 · Interfaccia semplificata – 19 dicembre 2026
+
+- Motore e schema dei dati 5.0.1 invariati: nessuna modifica a pesi, filtri, strategie, Giorno Zero, configurazione o automazioni.
+- Dashboard compatta, diagnostica espandibile; schede azienda con descrizione in italiano basata su classificazione e termini presenti nel profilo Yahoo, estratto originale a richiesta, ragioni del segnale, target degli analisti (solo dati disponibili) e frequenze storiche visuali.
+- Selettore 5/10/20/60/90 sedute, percentuali mancanti esplicite; rischio di ribasso separato. Nessuna promozione del modello predittivo.
+- Metadati display-only dal get_info già richiesto, aggiornati con la normale cache; nessuna interrogazione in più. I target acquisiti non sono una previsione del prezzo e non entrano nello score.
+- Portafogli A–K in tabella, dettagli conservati; rendimento netto di liquidazione stimato accanto al valore patrimoniale, esportazioni invariate.
+- PWA cache 510. File di analisi con versione interfaccia 5.1 e campo interfaceVersion separato dalla versione del motore 5.0.1. Storage locale e schema export invariati.
+- Nessun merge o deploy automatico: PR separata, verifiche prima della promozione manuale.

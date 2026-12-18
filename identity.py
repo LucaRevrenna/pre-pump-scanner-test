@@ -6,6 +6,7 @@ import json, time, hashlib
 from pathlib import Path
 from storage import atomic
 from hygiene433 import normalize
+from company_profile import company_profile
 
 EXCLUDED = re.compile(
     r"\b(?:etn|etf|exchange.traded|acquisition|blank[ -]check|spac|warrants?|preferred|preference|rights?|units?|depositary shares)\b",
@@ -160,6 +161,7 @@ def identify(symbol):
         classification_verified=True,
         tradingview_symbol=tv_symbol,
         identity_version=2,
+        company_profile=company_profile(info, time.time()),
     )
 
     atomic(path, json.dumps(result).encode())
@@ -175,3 +177,4 @@ def enrich_isin(row):
             row["isin"] = code
     except Exception:
         pass
+
