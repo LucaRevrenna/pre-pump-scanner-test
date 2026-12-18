@@ -59,6 +59,10 @@ jobs:
       - name: Scansione
         run: python schedule42.py
         env:
+          ENABLE_SCANS: ${{ vars.ENABLE_SCANS }}
+          ENABLE_WATCHDOG: ${{ vars.ENABLE_WATCHDOG }}
+          ENABLE_PAGES: ${{ vars.ENABLE_PAGES }}
+          PUSH_CONFIGURED: ${{ vars.ENABLE_PUSH }}
           SCANNER_CHECKPOINT: '1'
           SCAN_CRON: ${{ github.event.schedule }}
           SCAN_EVENT: ${{ github.event_name }}

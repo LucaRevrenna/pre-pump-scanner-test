@@ -2,7 +2,7 @@ name: Test isolati
 on:
   pull_request:
   push:
-    branches: [development-5.0]
+    branches: [development-5.0, development-5.0.1]
 permissions:
   contents: read
 jobs:

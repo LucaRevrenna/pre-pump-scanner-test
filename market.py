@@ -248,7 +248,11 @@ def observation(symbol, before):
     frame = Ticker(symbol).history(period="5d", interval="5m", auto_adjust=False)
     frame = frame[frame.index + pd.Timedelta(minutes=5) <= pd.Timestamp(before)]
     frame, bad = checked(frame)
-    if bad.iloc[-1] or pd.Timestamp(before) - frame.index[-1] > pd.Timedelta(days=4):
+    if (
+        frame.Volume.iloc[-1] <= 0
+        or bad.iloc[-1]
+        or pd.Timestamp(before) - frame.index[-1] > pd.Timedelta(days=4)
+    ):
         raise ValueError("Prezzo del segnale sospetto")
     end = (frame.index[-1] + pd.Timedelta(minutes=5)).tz_convert("UTC")
     return {

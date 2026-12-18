@@ -1,5 +1,11 @@
 # Registro delle modifiche
 
+## Aggiornamento 5.0.1
+
+Corretti gli scarti intraday silenziosi e la gestione delle barre senza volume. Aggiunti audit cronologico, contatori di ciclo, attese dei portafogli, registri tabellari, orari italiani e condivisione diretta del JSON. Mantenuti dati, soglie, pesi, trailing sostitutivo e origine del 17 dicembre 2026.
+
+[Rapporto post-installazione](reports/5.0.1.md)
+
 ## 5.0 in sviluppo · 17 dicembre 2026
 
 Base 4.3.3, commit 54632d0. Le versioni storiche nei dati e nei testi di collaudo restano quelle originarie. I nomi dei file numerati rimangono compatibili con le importazioni precedenti.

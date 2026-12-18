@@ -1,5 +1,11 @@
 # PRE-PUMP SCANNER 5.0
 
+## Aggiornamento 5.0.1
+
+La 5.0 è installata sul repository di test. La patch conserva il Giorno Zero già attivo. Per l'aggiornamento usare esclusivamente la prima sezione di [COLLAUDO.md](COLLAUDO.md).
+
+[Rapporto post-installazione](reports/5.0.1.md)
+
 [Collaudo del solo repository di test](COLLAUDO.md) · [Riesame mirato](reports/preinstall.md)
 
 Branch di sviluppo per il monitoraggio sperimentale di azioni internazionali. Nessun collegamento a broker o ordine reale. Il ramo operativo rimane separato. Leggere [limiti](KNOWN_ISSUES.md) e [checklist](ACCEPTANCE_CHECKLIST.md) prima di un rilascio.

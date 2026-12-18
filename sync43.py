@@ -49,7 +49,7 @@ def mark(h, price, end, session, source, interval):
 def sync_history(data):
     for h in data.get("history", []):
         q = data.get("intraday", {}).get(h["symbol"])
-        if not q or h.get("split_blocked"):
+        if not q or q.get("stale") or h.get("split_blocked"):
             continue
         try:
             if q.get("split_checked") is False or any(
@@ -62,7 +62,14 @@ def sync_history(data):
                 if q.get("end")
                 else instant(q["timestamp"]) + timedelta(hours=1)
             )
-            mark(h, q["price"], end, q["timestamp"][:10], "intraday", "1h")
+            mark(
+                h,
+                q["price"],
+                end,
+                q["timestamp"][:10],
+                "intraday",
+                q.get("interval", "1h"),
+            )
         except (ValueError, TypeError, KeyError):
             continue
     return data

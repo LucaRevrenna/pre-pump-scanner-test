@@ -1,5 +1,11 @@
 # Limiti aperti e condizioni di rilascio
 
+## Aggiornamento 5.0.1
+
+La 5.0 è installata nel test. La patch 5.0.1 richiede approvazione. I prezzi gratuiti possono essere differiti e gli ISIN assenti. Mancano conferme di continuità storica, significatività ML, condivisione Android reale e prova all'apertura USA. L'API delle variabili GitHub ha risposto 403. Le sezioni precedenti alla patch restano documentazione storica.
+
+[Rapporto post-installazione](reports/5.0.1.md)
+
 **Rilascio sospeso.** L'esito locale dimostra le proprietà testate e non certifica l'intera produzione.
 
 1. Misurati il carico delle fotografie Yahoo e un sottoinsieme simulato degli archivi in [audit](reports/audit.md). Restano da misurare esercizio e crescita reali. Il replay ricostruisce dalla base congelata in caso di invalidazione del checkpoint. La crescita di CPU, memoria, cronologia Git e dei JSON della dashboard richiede prove di durata e rotazione verificabile. La cache GitHub e i checkpoint locali non garantiscono la ripresa dopo l'arresto forzato del runner prima del commit.

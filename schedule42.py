@@ -215,7 +215,16 @@ def main():
         {"time": now.isoformat(), "jobs": jobs, "errors": data.get("job_errors", [])},
     )
     data.update(
-        release="5.0",
+        release="5.0.1",
+        automation={
+            k: os.getenv(v) == "1"
+            for k, v in dict(
+                scans="ENABLE_SCANS",
+                watchdog="ENABLE_WATCHDOG",
+                pages="ENABLE_PAGES",
+                push="PUSH_CONFIGURED",
+            ).items()
+        },
         optimization_history=entries,
         algorithm_config=entries[-1]["snapshot"]["config"],
         next_scan=next(

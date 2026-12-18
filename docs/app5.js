@@ -1,8 +1,17 @@
 let offline5 = false;
 const prompt5 =
-  "Analizza il JSON PRE-PUMP 5.0 allegato. Confronta risultati netti e benchmark, copertura, falsi segnali, incertezza e anomalie. Proponi esperimenti fuori campione senza inventare dati.";
+  "Analizza il JSON PRE-PUMP 5.0.1 allegato. Confronta risultati netti e benchmark, copertura, falsi segnali, incertezza e anomalie. Proponi esperimenti fuori campione senza inventare dati.";
 const shortDate5 = (t) =>
-  t ? new Date(t).toLocaleString("it-IT", { timeZone: "Europe/Rome" }) : "n/d";
+  t
+    ? new Date(t).toLocaleString("it-IT", {
+        timeZone: "Europe/Rome",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "n/d";
 const age5 = (t) =>
   t
     ? Math.max(0, Math.floor((Date.now() - Date.parse(t)) / 60000)) + " min"
@@ -50,7 +59,13 @@ function safeFile5(obj, space = 2) {
       )
         ? undefined
         : typeof v === "string"
-          ? v.replace(/https?:\/\/ntfy\.sh\/\S+/gi, "[redacted]")
+          ? v
+              .replace(/Bearer\s+\S+/gi, "[redacted]")
+              .replace(
+                /([?&](?:access_token|key|token|password)=)[^&\s]+/gi,
+                "$1[redacted]",
+              )
+              .replace(/https?:\/\/ntfy\.sh\/\S+/gi, "[redacted]")
           : v,
     space,
   );
@@ -72,7 +87,7 @@ function file5(obj, name) {
     };
   return new File(
     [safeFile5(obj ?? null, 0)],
-    "PRE-PUMP-5.0-" +
+    "PRE-PUMP-5.0.1-" +
       name +
       "-" +
       new Date().toISOString().replaceAll(":", "-") +
@@ -107,10 +122,35 @@ function disclosure5(parent, title, obj) {
     s = document.createElement("summary");
   s.textContent = title;
   d.append(s);
-  const pre = document.createElement("pre");
+  const pre = document.createElement("div");
   d.addEventListener("toggle", () => {
-    if (d.open && !pre.textContent)
-      pre.textContent = safeFile5(obj) ?? "Non disponibile";
+    if (d.open && !pre.childNodes.length) {
+      function fields(parent, value) {
+        if (!value || typeof value !== "object") {
+          parent.textContent =
+            typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:/.test(value)
+              ? shortDate5(value)
+              : String(value ?? "Non disponibile");
+          return;
+        }
+        if (!Object.keys(value).length) {
+          parent.textContent = "Nessun dato registrato";
+          return;
+        }
+        for (const [key, item] of Object.entries(value)) {
+          if (item && typeof item === "object") {
+            disclosure5(parent, key, item);
+            continue;
+          }
+          const p = document.createElement("p"),
+            v = document.createElement("span");
+          fields(v, item);
+          p.append(key + " · ", v);
+          parent.append(p);
+        }
+      }
+      fields(pre, JSON.parse(safeFile5(obj ?? null)));
+    }
   });
   d.append(pre);
   parent.append(d);
@@ -128,16 +168,23 @@ function health5(m) {
     title.textContent += " · dati assenti o obsoleti";
   const exp = data.experiment || { days: 0, sessions: 0 };
   const heading = document.createElement("h2");
-  heading.textContent = "PRE-PUMP SCANNER 5.0 · Giorno Zero";
+  heading.textContent = "PRE-PUMP SCANNER 5.0.1 · Giorno Zero";
   const info = document.createElement("p");
   info.textContent =
     (exp.started
-      ? "Inizio " + exp.started + " · Aggiornato " + (exp.as_of || exp.started)
+      ? "Inizio sperimentazione " +
+        shortDate5(exp.started) +
+        " · Aggiornato " +
+        shortDate5(exp.as_of || exp.started) +
+        " (Roma)"
       : "In attesa di avvio") +
     " · Giorni trascorsi " +
     exp.days +
     " · Sedute NYSE concluse " +
-    exp.sessions +
+    (exp.full_sessions ?? exp.sessions) +
+    " complete · " +
+    (exp.partial_sessions ?? 0) +
+    " parziali" +
     " · Segnalazioni " +
     data.history.length +
     " · Post-market " +
@@ -147,6 +194,11 @@ function health5(m) {
     title.textContent =
       (offline5 ? "OFFLINE · " : "") + "In attesa della prima scansione";
   card.append(heading, info, title);
+  const c = data.coverage_detail,
+    flags = data.automation;
+  const status = (k) =>
+    flags ? (flags[k] ? "abilitato" : "disabilitato") : "non rilevato";
+  const it = data.intraday_status || {};
   for (const line of [
     "Tentativo " +
       shortDate5(h.last_attempt || h.updated) +
@@ -154,7 +206,39 @@ function health5(m) {
       shortDate5(at) +
       " · Età " +
       age5(at),
-    "Prossima finestra (Roma) " +
+    "GitHub · configurazione all’ultimo aggiornamento · scanner " +
+      status("scans") +
+      " · watchdog " +
+      status("watchdog") +
+      " · invio notifiche " +
+      status("push") +
+      " · Pages " +
+      status("pages") +
+      ". I filtri locali non modificano GitHub.",
+    (it.details ? "Intraday 5 min · " : "Intraday · ") +
+      (it.status || "storico 5.0 senza esito dettagliato") +
+      " · " +
+      (it.success ?? 0) +
+      " su " +
+      (it.attempted ?? 0) +
+      (it.details ? " · analisi orarie riuscite " + it.hourly_success : ""),
+    c
+      ? "Copertura univoca del ciclo corrente · " +
+        c.covered +
+        " su " +
+        c.total +
+        " · senza dati " +
+        c.remaining +
+        " · nelle partizioni ancora da visitare " +
+        c.unvisited_partitions_symbols +
+        " · senza dati nelle partizioni visitate " +
+        c.uncovered_visited +
+        " · tentativi " +
+        c.attempted +
+        " · approfondite visibili " +
+        c.deep_visible
+      : "Copertura in attesa",
+    "Finestra teorica (Roma, esecuzione non garantita) " +
       shortDate5(data.next_scan) +
       (Date.parse(data.next_scan) < Date.now()
         ? " · orario previsto superato"
@@ -179,6 +263,39 @@ function health5(m) {
     p.textContent = line;
     card.append(p);
   }
+  const breakdown = document.createElement("details");
+  const label = document.createElement("summary");
+  label.textContent = "Sedute, età delle quotazioni ed esiti intraday";
+  breakdown.append(label);
+  for (const text of [
+    ...Object.entries(it.details || {}).map(
+      ([k, v]) =>
+        k +
+        " · " +
+        (v.market || "mercato non rilevato") +
+        " · " +
+        v.status +
+        " · " +
+        (v.reason || v.error || shortDate5(v.end)) +
+        " · oraria " +
+        (v.hourly || "—"),
+    ),
+    ...Object.entries(c?.markets || {}).map(
+      ([k, v]) =>
+        k +
+        " · " +
+        v.count +
+        " titoli · età da " +
+        age5(v.latest) +
+        " a " +
+        age5(v.oldest),
+    ),
+  ]) {
+    const p = document.createElement("p");
+    p.textContent = text;
+    breakdown.append(p);
+  }
+  if (breakdown.children.length > 1) card.append(breakdown);
   const diag = {
     broad: data.broad_status,
     deep: h,
@@ -302,44 +419,86 @@ function show(p) {
       button5(m, "Ripristina manuale da JSON", () => input.click());
     }
     const books = data.paper?.books || {};
-    const warn = document.createElement("p");
-    warn.textContent =
-      "Storico precedente da verificare. I risultati simulati possono includere dati mancanti o tardivi.";
-    m.prepend(warn);
-    for (const [k, b] of Object.entries(books)) {
-      const d = disclosure5(
-        m,
-        "Registro " + k + " · regole e costi per operazione",
-        data.paper?.legacy_review?.[k] || {},
-      );
-      exportButtons5(d, k, b);
-      for (const [symbol, x] of [
-        ...Object.entries(b.open),
-        ...b.closed.map((x) => [x.symbol, x]),
-      ]) {
-        const value = x.qty * x.last,
-          net =
+    const logs = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "Registri dettagliati dei portafogli";
+    logs.append(summary);
+    m.append(logs);
+    for (const k of "ABCDEFGHIJK") {
+      const b = books[k],
+        d = document.createElement("details"),
+        s = document.createElement("summary");
+      s.textContent = "Registro " + k;
+      d.append(s);
+      logs.append(d);
+      if (!b?.open || !Array.isArray(b.closed)) {
+        d.append("Dati non disponibili");
+        continue;
+      }
+      const entries = [
+        ...Object.entries(b.open).map(([symbol, x]) => ({ ...x, symbol })),
+        ...b.closed,
+      ];
+      const wait = Object.values(data.paper?.waiting?.[k] || {});
+      if (!entries.length) d.append("Nessuna operazione registrata");
+      for (const w of wait) {
+        const p = document.createElement("p");
+        p.textContent =
+          w.symbol +
+          " · in attesa di " +
+          w.stage +
+          " dal " +
+          shortDate5(w.proposed);
+        d.append(p);
+      }
+      if (entries.length) {
+        const wrap = document.createElement("div");
+        wrap.style.overflowX = "auto";
+        const table = document.createElement("table");
+        wrap.append(table);
+        d.append(wrap);
+        function row(values, header = false) {
+          const tr = table.insertRow();
+          for (const value of values) {
+            const td = document.createElement(header ? "th" : "td");
+            td.textContent = value;
+            tr.append(td);
+          }
+        }
+        row(
+          [
+            "Titolo",
+            "Ingresso",
+            "Quantità",
+            "Prezzo €",
+            "Costo €",
+            "Uscita",
+            "Esito",
+            "Netto €",
+            "Commissioni €",
+          ],
+          true,
+        );
+        for (const x of entries) {
+          const value = x.qty * x.last;
+          const net =
             x.net ??
             value * 0.998 -
               Math.min(19, Math.max(2.95, value * 0.998 * 0.0019));
-        disclosure5(
-          d,
-          symbol +
-            " · " +
-            (x.reason || "aperta") +
-            " · netto stimato " +
-            num(net - x.cost) +
-            " €",
-          {
-            symbol,
-            valore: value,
-            rendimento_netto_EUR: net - x.cost,
-            percentuale_netta: 100 * (net / x.cost - 1),
-            lordo_EUR: value - (x.qty * x.entry) / 1.002,
-            ...x,
-          },
-        );
+          row([
+            x.symbol,
+            shortDate5(x.time),
+            x.qty,
+            num(x.entry),
+            num(x.cost),
+            shortDate5(x.exit_time),
+            x.reason || "Aperta · stima",
+            num(x.profit ?? net - x.cost),
+            num((x.entry_fee || 0) + (x.exit_fee || 0)),
+          ]);
+        }
       }
+      exportButtons5(d, k, b);
     }
     exportButtons5(m, "portafogli", allBooks43());
   }
@@ -352,7 +511,7 @@ function show(p) {
         file5(
           {
             ...optimization43(),
-            version: "5.0",
+            version: "5.0.1",
             configuration: data.algorithm_config || data.paper?.config,
             thresholds: data.thresholds || {
               min_score: 60,
@@ -362,7 +521,7 @@ function show(p) {
               analogues: 0.3,
             },
             selection: data.selection ?? null,
-            schema: "pre-pump.analysis/5.0",
+            schema: "pre-pump.analysis/5.0.1",
             exportedAt: new Date().toISOString(),
             experimental: true,
             signals: data.history.map(({ current_analysis, ...original }) => ({
@@ -374,7 +533,10 @@ function show(p) {
               data.monitor?.missed_archive ?? data.monitor?.missed ?? {},
             research: data.monitor?.research ?? null,
             optimizations: data.optimization_history ?? [],
+            mlAudit: data.ml_audit ?? null,
             diagnostics: {
+              coverageDetail: data.coverage_detail ?? null,
+              automation: data.automation ?? null,
               deep: data.deep_status ?? null,
               intraday: data.intraday_status ?? null,
               broad: data.broad_status ?? null,
@@ -394,6 +556,9 @@ function show(p) {
           },
           "analisi",
         );
+      button5(a.querySelector(".share43"), "Ottimizza algoritmo", () =>
+        sendFile5(build()),
+      );
       button5(a, "Scarica file per ChatGPT", () => download5(build()));
       if (typeof CompressionStream !== "undefined") {
         button5(a, "Scarica archivio completo compresso", async () => {

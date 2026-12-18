@@ -64,7 +64,7 @@ const handlers = {
     );
   },
   downloadReport() {
-    exportData(report(), "report-5.0");
+    exportData(report(), "report-5.0.1");
   },
   sharePortfolios() {
     shareData(data.paper, "portafogli");

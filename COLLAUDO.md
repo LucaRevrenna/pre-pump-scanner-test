@@ -1,4 +1,22 @@
-# Installazione controllata della 5.0
+# Aggiornamento 5.0 → 5.0.1 sul solo repository di test
+
+**Il Giorno Zero è già avviato. Lasciare start_zero deselezionato in ogni esecuzione.** La sezione storica più sotto riguarda soltanto la vecchia installazione.
+
+1. Attendere l'autorizzazione. Controllare i quattro interruttori nelle Variables di GitHub Actions. Prima dell'aggiornamento tenere ENABLE_SCANS, ENABLE_WATCHDOG, ENABLE_PUSH ed ENABLE_PAGES a 0 e attendere la fine dei job. Annotare la punta di main e salvare backup completo e dati locali in privato.
+2. Verificare i test della PR, eseguire `python dayzero.py verify` sulla copia aggiornata e confrontare con main i JSON della dashboard, archive, dayzero.json e config42.json. Se main ha acquisito nuove scansioni mantenere integralmente il suo stato e ripetere i test sul risultato combinato. Non importare lo stato di preparazione 095d70c né i dati LEGACY.
+3. Solo dopo consenso integrare la PR. Con la sola pubblicazione autorizzata abilitare ENABLE_PAGES. Il workflow manuale Scanner automatico su main effettua anche una scansione reale e salva lo stato. Avviarlo esclusivamente quando è autorizzata anche tale scansione, sempre senza start_zero. Non abilitare pianificazione, watchdog o notifiche per il collaudo.
+4. Verificare l'origine del 17/12/2026 alle 21:48:29 italiane, TASK e BEEP, il capitale, i segnali in attesa o gli esiti reali successivi. La prima chiusura NYSE era parziale. Controllare che nessuna entrata preceda la proposta. Confrontare orari, esito intraday e copertura. Alla prossima seduta USA verificare i primi cinque minuti conclusi e la prima barra oraria completa, considerando il ritardo Yahoo. Ripetere dopo la chiusura.
+5. Riaprire online la PWA Android senza cancellare i dati. Verificare versione, portafoglio manuale e note. Provare Ottimizza algoritmo, salvataggio, allegato tramite + nella chat esistente e riapertura offline. Ispezionare il contenuto prima di qualsiasi condivisione. Verificare i quattro interruttori su GitHub prima di eventuali future attivazioni autorizzate.
+
+## Rollback della patch
+
+Fermare automazioni e pubblicazione, salvare lo stato più recente e il manuale privato. In un ramo di ripristino dalla punta corrente annullare esclusivamente le modifiche della patch al codice, agli asset e ai workflow tramite PR. Conservare tutti i JSON operativi e i registri correnti, anche quelli creati dopo l'aggiornamento. Verificare origine, impronte, replay e compatibilità in copia. Usare una nuova revisione della cache PWA per il ripristino. Dopo autorizzazione integrare e ripubblicare verificando nuovamente lo smartphone. Non riportare main a un vecchio commit e non rilanciare l'inizializzazione.
+
+---
+
+## Archivio storico della prima installazione, da non ripetere
+
+### Installazione controllata della 5.0
 
 Solo dopo approvazione, esclusivamente su [LucaRevrenna/pre-pump-scanner-test](https://github.com/LucaRevrenna/pre-pump-scanner-test). Il repository è pubblico. Tutti i dati versionati, inclusi storico, simulazioni e registri, sono leggibili anche se Pages è spento. Usare solo dati di prova condivisibili. Non caricare il backup del manuale, note private, credenziali o topic.
 

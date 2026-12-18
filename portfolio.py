@@ -455,7 +455,7 @@ def main():
                         "low_eur": float(bar.Low) * multiplier,
                         "currency": currency,
                         "fx": multiplier,
-                        "unsafe": bool(bad.iloc[i]),
+                        "unsafe": bool(bad.iloc[i] or bar.Volume <= 0),
                         "interval_minutes": 5,
                         "rvol": float(bar.Volume / base) if base > 0 else None,
                         "dates": [
@@ -669,8 +669,41 @@ def replay(state, streams, signals, now, cfg):
         ledger["resume"] = dict(format=1, through=through, snapshot=deepcopy(state))
     if not state.get("books"):
         state = update({}, {}, [], now, **{k: cfg[k] for k in DEFAULT})
+    describe_waiting(state, ordered, now, cfg)
     state["ledger"] = ledger
     return state
+
+
+def describe_waiting(state, ordered, now, cfg):
+    """Derived status only. The ledger remains the sole replay input."""
+    from sync43 import instant
+
+    def key(h):
+        return h["proposed"] + "|" + h["symbol"]
+
+    state["waiting"] = {}
+    for k, b in state["books"].items():
+        state["waiting"][k] = {
+            key(h): dict(
+                symbol=h["symbol"],
+                proposed=h["proposed"],
+                stage=(
+                    "confermato"
+                    if b.get("pending", {}).get(key(h), {}).get("confirmed")
+                    else {
+                        "G": "breakout",
+                        "H": "breakout e pullback",
+                        "I": "seduta radar",
+                    }.get(k, "prima barra utile")
+                ),
+            )
+            for h in ordered
+            if (k == "I") == bool(h.get("postmarket"))
+            and key(h) not in b["seen"]
+            and 0
+            <= (instant(now) - instant(h["proposed"])).total_seconds()
+            <= cfg["entry_expiry_days"] * 86400
+        }
 
 
 def persist_ledger(state):

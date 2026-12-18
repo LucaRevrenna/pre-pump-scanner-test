@@ -213,6 +213,11 @@ def tick(data, now):
         start.astimezone(cal.tz).date(), now.astimezone(cal.tz).date()
     )
     exp["sessions"] = sum(start < cal.session_close(day) <= now for day in sessions)
+    exp["partial_sessions"] = sum(
+        cal.session_open(day) < start < cal.session_close(day) <= now
+        for day in sessions
+    )
+    exp["full_sessions"] = exp["sessions"] - exp["partial_sessions"]
     exp["as_of"] = now.isoformat()
 
 

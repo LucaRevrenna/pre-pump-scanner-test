@@ -22,6 +22,7 @@ def run():
         import datetime as dt
         from dayzero import blank
 
+        published = baseline
         baseline = blank(baseline["algorithm_config"])
         now = dt.datetime.now(dt.timezone.utc)
         baseline["experiment"]["started"] = (now - dt.timedelta(days=7)).isoformat()
@@ -83,6 +84,60 @@ def run():
                         ),
                     )
                     page.add_init_script("localStorage.setItem('manual42','legacy')")
+                    if width == 390 and published.get("ml_audit"):
+                        import subprocess
+
+                        files = [
+                            "sw.js",
+                            "index.html",
+                            "base.js",
+                            "extra.js",
+                            "actions.js",
+                            "mobile43.js",
+                            "app5.js",
+                        ]
+                        for f in files:
+                            (root_site / f).write_bytes(
+                                subprocess.check_output(
+                                    ["git", "show", "0d3146b:docs/" + f], cwd=src
+                                )
+                            )
+                        (root_site / "data.json").write_text(json.dumps(published))
+                        page.goto(url)
+                        page.wait_for_selector(".health5")
+                        page.evaluate("navigator.serviceWorker.ready")
+                        page.reload()
+                        page.wait_for_selector(".health5")
+                        page.evaluate(
+                            "localStorage.setItem('optimization5-zero01','[]')"
+                        )
+                        for f in files:
+                            (root_site / f).write_bytes((src / "docs" / f).read_bytes())
+                            os.utime(root_site / f, (2000000000, 2000000000))
+                        with page.expect_navigation(wait_until="domcontentloaded"):
+                            page.evaluate(
+                                "navigator.serviceWorker.ready.then(r=>{r.update()})"
+                            )
+                        page.wait_for_selector(".health5")
+                        assert "5.0.1" in page.locator(".health5").inner_text()
+                        assert (
+                            page.evaluate(
+                                "localStorage.getItem('optimization5-zero01')"
+                            )
+                            == "[]"
+                        )
+                        with page.expect_download() as real:
+                            page.get_by_text(
+                                "Scarica file per ChatGPT", exact=True
+                            ).click()
+                        snapshot = json.loads(real.value.path().read_text())
+                        assert snapshot["mlAudit"] == published["ml_audit"]
+                        assert (
+                            snapshot["diagnostics"]["coverageDetail"]
+                            == published["coverage_detail"]
+                        )
+                        assert snapshot["data"] == published
+                        (root_site / "data.json").write_text(json.dumps(baseline))
                     if width == 1280:
                         pending = blank(baseline["algorithm_config"])
                         (root_site / "data.json").write_text(json.dumps(pending))
@@ -164,6 +219,27 @@ def run():
                     page.evaluate(
                         """()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.copied=t}});window.open=(...args)=>window.opened=args}"""
                     )
+                    page.evaluate(
+                        """()=>{Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});Object.defineProperty(navigator,'share',{value:async x=>window.shared=x.files[0],writable:true})}"""
+                    )
+                    page.get_by_role(
+                        "button", name="Ottimizza algoritmo", exact=True
+                    ).click()
+                    assert page.evaluate("!window.opened")
+                    assert (
+                        json.loads(page.evaluate("window.shared.text()"))["experiment"]
+                        == baseline["experiment"]
+                    )
+                    page.evaluate(
+                        "Object.defineProperty(navigator,'canShare',{value:()=>false,writable:true})"
+                    )
+                    with page.expect_download() as backup:
+                        page.get_by_role(
+                            "button", name="Ottimizza algoritmo", exact=True
+                        ).click()
+                    assert (
+                        json.loads(backup.value.path().read_text())["data"] == baseline
+                    )
                     page.get_by_text("Copia prompt breve", exact=True).click()
                     assert "PRE-PUMP" in page.evaluate("window.copied")
                     page.get_by_text(
@@ -192,6 +268,17 @@ def run():
                         )
                     page.evaluate(
                         "window.originalDownload=download5;download5=file=>window.lastFile=file;void 0"
+                    )
+                    logs = page.get_by_text(
+                        "Registri dettagliati dei portafogli", exact=True
+                    )
+                    assert not logs.evaluate("s=>s.parentNode.open")
+                    logs.click()
+                    assert (
+                        page.get_by_text(
+                            "Nessuna operazione registrata", exact=False
+                        ).count()
+                        >= 11
                     )
                     for name, expected in baseline["paper"]["books"].items():
                         page.get_by_text("Scarica " + name, exact=True).last.evaluate(

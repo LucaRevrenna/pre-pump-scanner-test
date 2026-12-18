@@ -1,5 +1,11 @@
 # Checklist di accettazione 5.0
 
+## Aggiornamento 5.0.1
+
+Addendum separato dalle 372 voci originali. Verificati localmente integrità, calendario, due segnali, ledger, copertura delle due partizioni, riproduzione ML, dashboard, esportazioni, aggiornamento PWA e modalità offline. Verificate quotazioni reali USA a mercati chiusi ed europee a mercati aperti. Restano aperti test Android, apertura USA, configurazione effettiva Actions, nuove sedute e validazione statistica.
+
+[Rapporto post-installazione](reports/5.0.1.md)
+
 [Ultimo riesame dei 17 parziali](reports/preinstall.md) · [Riesame dei 151 residui](reports/review.md) · [Nuovo collaudo](reports/audit.md)
 
 Una riga per voce puntata della specifica, nello stesso ordine. Il riepilogo di ogni sezione comprende anche i vincoli in prosa. Riscontri in [audit](AUDIT_5.md) e [collaudo](TESTING.md).

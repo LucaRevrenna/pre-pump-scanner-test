@@ -293,7 +293,13 @@ def enrich(rows):
     validate(pool)
     from ml42 import fit
 
-    models, validation = fit(pool, min((r["date"] for r in rows), default="0000"))
+    from audit501 import independent
+
+    as_of = min((r["date"] for r in rows), default="0000")
+    models, validation = fit(
+        list(independent([e for e in pool if e["end"] < as_of])), as_of
+    )
+    validation.update(as_of=as_of, operational=False, model="5.0.1")
     for r in rows:
         # Missing indicators are not evidence of a zero probability.
         probs = {k: None for k in models}

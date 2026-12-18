@@ -21,7 +21,7 @@ installButton43.onclick = async () => {
 };
 function optimization43() {
   return {
-    version: "5.0",
+    version: "5.0.1",
     data,
     manual: allBooks43().manual,
     localOptimizationNotes: get("optimization5-zero01", []),
@@ -56,7 +56,7 @@ function renderMobile(p) {
   if (p === "scan" || p === "settings") {
     main.insertAdjacentHTML(
       "beforeend",
-      `<article><h2>Ottimizza algoritmo</h2><div class="share43">${shareButtons422("optimization43()", "diagnostica", "Ottimizza algoritmo")}</div><button data-click="exportAnalysis">Esporta dati completi</button><p>Le modifiche richiedono validazione e approvazione.</p></article>`,
+      `<article><h2>Ottimizza algoritmo</h2><div class="share43"></div><button data-click="exportAnalysis">Esporta dati completi</button><p>Per una chat esistente scarica il file e allegalo con + nella conversazione desiderata. La condivisione dipende dalle app disponibili.</p></article>`,
     );
   }
   if (p === "scan") {
@@ -118,12 +118,19 @@ function renderOpportunities(p) {
       d.innerHTML =
         "<summary>Operazioni</summary>" +
         [
-          ...Object.entries(b.open).map(([symbol, x]) => ({ ...x, symbol })),
-          ...b.closed,
+          ...Object.entries(b.open || {}).map(([symbol, x]) => ({
+            ...x,
+            symbol,
+          })),
+          ...(b.closed || []),
         ]
           .map(
             (x) =>
-              `<details><summary>${esc(x.symbol)} · ${x.exit_time ? "Conclusa" : "Aperta"} · ${num(x.exit_time ? x.profit : x.qty * x.last - x.cost)} €</summary><p>Ingresso ${esc(x.time)} · costo ${num(x.cost)} € · quantità ${num(x.qty)}</p><p>Prezzo ingresso EUR ${num(x.entry)} · ultimo EUR ${num(x.last)} · aggiornato ${esc(x.last_time)}</p><p>Regola ${esc(JSON.stringify(x.rule))} · massimo/minimo EUR ${num(x.peak)} / ${num(x.trough)}</p><p>${x.exit_time ? "Uscita " + esc(x.exit_time) + " · " + esc(x.reason) + " · prezzo EUR " + num(x.exit) : "Rendimento non realizzato " + num(((x.qty * x.last) / x.cost - 1) * 100) + "%"}</p></details>`,
+              `<details><summary>${esc(x.symbol)} · ${x.exit_time ? "Conclusa" : "Aperta"} · ${num(x.exit_time ? x.profit : x.qty * x.last - x.cost)} €</summary><p>Ingresso ${shortDate5(x.time)} · costo ${num(x.cost)} € · quantità ${num(x.qty)}</p><p>Prezzo ingresso EUR ${num(x.entry)} · ultimo EUR ${num(x.last)} · aggiornato ${shortDate5(x.last_time)}</p><p>Regola ${esc(
+                Object.entries(x.rule || {})
+                  .map(([k, v]) => k + " " + (v ?? "—"))
+                  .join(" · "),
+              )} · massimo/minimo EUR ${num(x.peak)} / ${num(x.trough)}</p><p>${x.exit_time ? "Uscita " + shortDate5(x.exit_time) + " · " + esc(x.reason) + " · prezzo EUR " + num(x.exit) : "Rendimento non realizzato " + num(((x.qty * x.last) / x.cost - 1) * 100) + "%"}</p></details>`,
           )
           .join("");
     }
@@ -141,7 +148,7 @@ function saveOptimization43() {
   const entries = get("optimization5-zero01", []);
   entries.push({
     time: new Date().toISOString(),
-    version: "5.0",
+    version: "5.0.1",
     note: el.value,
     config: data.paper?.config,
     validation: data.validation,
@@ -167,7 +174,11 @@ function renderSharing(p) {
     main.insertAdjacentHTML(
       "beforeend",
       '<article><h2>Storico ottimizzazioni (locale)</h2><textarea id="optNote43" placeholder="Modifica approvata e motivazione"></textarea><button data-click="saveNote">Registra</button><button data-click="exportNotes">Esporta storico</button><pre style="white-space:pre-wrap">' +
-        esc(JSON.stringify(entries, null, 2)) +
+        esc(
+          entries
+            .map((x) => shortDate5(x.time) + " · " + (x.note || ""))
+            .join("\n") || "Nessuna annotazione",
+        ) +
         "</pre></article>",
     );
   }
@@ -184,7 +195,15 @@ function renderJournal(p) {
         return r.json();
       })
       .then((x) => {
-        a.querySelector("pre").textContent = JSON.stringify(x, null, 2);
+        a.querySelector("pre").textContent =
+          x
+            .map(
+              (e) =>
+                shortDate5(e.time) +
+                " · versione " +
+                (e.snapshot?.release || "—"),
+            )
+            .join("\n") || "Nessuna modifica";
       })
       .catch(() => {
         a.querySelector("pre").textContent = "Registro non ancora disponibile";
