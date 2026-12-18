@@ -1,0 +1,1548 @@
+{
+  "095d70c": {
+    "model": "5.0.1 StandardScaler + LogisticRegression",
+    "experimental": true,
+    "operational": false,
+    "rule": "Brier inferiore alla frequenza train solo per confronto. Nessuna promozione operativa. Almeno 300 eventi, 200 train, 50 test, 20 società train e 20 per classe train.",
+    "source": "Yahoo Finance OHLCV, financial-v5, qualità 421",
+    "as_of_exclusive": "2026-12-17",
+    "labels": "±10% entro 10 sedute dalla prima apertura successiva, high/low. Maturazione 90 sedute.",
+    "features": [
+      "log1p RVOL",
+      "change/5",
+      "week/10",
+      "compression",
+      "RSI/25"
+    ],
+    "sha256": "fa41f057bc5ff6147f5ebe0a27de84371b792f90e149c10247b159a362c35f32",
+    "total": 466,
+    "mature": 466,
+    "overlap_excluded": 0,
+    "symbols": {
+      "BLNK": 5,
+      "LUNR": 5,
+      "SOFI": 4,
+      "SHOP": 4,
+      "CLNE": 6,
+      "DKNG": 4,
+      "QBTS": 5,
+      "HOOD": 7,
+      "RGTI": 5,
+      "SMCI": 4,
+      "QCOM": 6,
+      "RDW": 5,
+      "PINS": 8,
+      "LYFT": 6,
+      "ABNB": 6,
+      "DASH": 8,
+      "PANW": 4,
+      "BBAI": 3,
+      "SNOW": 5,
+      "AI": 7,
+      "EOSE": 4,
+      "MRNA": 5,
+      "DNA": 5,
+      "ALT": 5,
+      "CRSP": 4,
+      "EDIT": 6,
+      "HPQ": 5,
+      "INO": 5,
+      "KOSS": 8,
+      "RKLB": 5,
+      "RXRX": 6,
+      "OKTA": 7,
+      "QS": 5,
+      "SLS": 5,
+      "SNAP": 7,
+      "CVNA": 6,
+      "ENPH": 4,
+      "ASTS": 5,
+      "LITE": 5,
+      "UBER": 5,
+      "KTOS": 8,
+      "ON": 4,
+      "NVAX": 4,
+      "ACHR": 4,
+      "BEAM": 4,
+      "SMMT": 4,
+      "ABCL": 7,
+      "ATOS": 4,
+      "COHR": 7,
+      "IONQ": 4,
+      "JOBY": 3,
+      "SPCE": 6,
+      "ASML": 4,
+      "FCEL": 3,
+      "ATER": 7,
+      "BE": 3,
+      "RCAT": 7,
+      "SOUN": 6,
+      "AAOI": 5,
+      "LCID": 3,
+      "NET": 7,
+      "NTLA": 3,
+      "RIVN": 4,
+      "BNGO": 5,
+      "GME": 7,
+      "TSM": 5,
+      "DELL": 5,
+      "FSLR": 5,
+      "SNDL": 8,
+      "TLRY": 5,
+      "OCGN": 7,
+      "SPWR": 6,
+      "PLTR": 4,
+      "CRWD": 5,
+      "BNTX": 6,
+      "MU": 4,
+      "UPST": 2,
+      "INTC": 2,
+      "PATH": 5,
+      "U": 6,
+      "AFRM": 5,
+      "HIVE": 3,
+      "HUT": 3,
+      "VERU": 3,
+      "ZS": 5,
+      "PLUG": 1,
+      "COIN": 1,
+      "MARA": 2,
+      "RBLX": 4,
+      "AMAT": 2,
+      "ARM": 4,
+      "MVIS": 4,
+      "DDOG": 2,
+      "HPE": 3,
+      "RUN": 1,
+      "OPEN": 2,
+      "CHPT": 3,
+      "AMC": 2,
+      "RIOT": 2,
+      "NIO": 2
+    },
+    "folds": [
+      {
+        "status": "experimental",
+        "train": 233,
+        "test": 189,
+        "cutoff": "2024-07-29",
+        "metrics": {
+          "up": {
+            "brier": 0.2592112232620876,
+            "baseline": 0.2630200452779612,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.007673924006209069,
+              0.015569088615178438
+            ],
+            "predicted": 0.3785216464699407,
+            "observed": 0.49206349206349204,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 1,
+                "mean": 0.1715706921131458,
+                "actual": 1.0
+              },
+              {
+                "bin": 2,
+                "n": 25,
+                "mean": 0.27104242771387066,
+                "actual": 0.52
+              },
+              {
+                "bin": 3,
+                "n": 86,
+                "mean": 0.34862269580579897,
+                "actual": 0.4069767441860465
+              },
+              {
+                "bin": 4,
+                "n": 74,
+                "mean": 0.4470047590994307,
+                "actual": 0.5675675675675675
+              },
+              {
+                "bin": 5,
+                "n": 3,
+                "mean": 0.5110185950674244,
+                "actual": 0.6666666666666666
+              }
+            ]
+          },
+          "down": {
+            "brier": 0.2347343937165876,
+            "baseline": 0.23140967783528893,
+            "accepted": false,
+            "beats_baseline": false,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.017647845591892145,
+              0.009797514685588617
+            ],
+            "predicted": 0.40728762233582827,
+            "observed": 0.3333333333333333,
+            "calibration": [
+              {
+                "bin": 2,
+                "n": 26,
+                "mean": 0.2796746353010049,
+                "actual": 0.38461538461538464
+              },
+              {
+                "bin": 3,
+                "n": 76,
+                "mean": 0.35032418376625646,
+                "actual": 0.2894736842105263
+              },
+              {
+                "bin": 4,
+                "n": 48,
+                "mean": 0.4443184674517949,
+                "actual": 0.3333333333333333
+              },
+              {
+                "bin": 5,
+                "n": 31,
+                "mean": 0.5392748943820348,
+                "actual": 0.41935483870967744
+              },
+              {
+                "bin": 6,
+                "n": 7,
+                "mean": 0.6154267859441249,
+                "actual": 0.14285714285714285
+              },
+              {
+                "bin": 7,
+                "n": 1,
+                "mean": 0.7283864722718093,
+                "actual": 1.0
+              }
+            ]
+          }
+        }
+      },
+      {
+        "status": "experimental",
+        "train": 282,
+        "test": 137,
+        "cutoff": "2024-12-18",
+        "metrics": {
+          "up": {
+            "brier": 0.2641139668876464,
+            "baseline": 0.2626613753291941,
+            "accepted": false,
+            "beats_baseline": false,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.00917295808978095,
+              0.006219032482846346
+            ],
+            "predicted": 0.39852632144685174,
+            "observed": 0.5182481751824818,
+            "calibration": [
+              {
+                "bin": 2,
+                "n": 3,
+                "mean": 0.25649842092529807,
+                "actual": 0.6666666666666666
+              },
+              {
+                "bin": 3,
+                "n": 62,
+                "mean": 0.36590757100307736,
+                "actual": 0.46774193548387094
+              },
+              {
+                "bin": 4,
+                "n": 72,
+                "mean": 0.43253251907294454,
+                "actual": 0.5555555555555556
+              }
+            ]
+          },
+          "down": {
+            "brier": 0.23038618745606484,
+            "baseline": 0.23046111590239296,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.015068514785242723,
+              0.014942288241469667
+            ],
+            "predicted": 0.41163982063524857,
+            "observed": 0.3357664233576642,
+            "calibration": [
+              {
+                "bin": 2,
+                "n": 6,
+                "mean": 0.2884331631113053,
+                "actual": 0.16666666666666666
+              },
+              {
+                "bin": 3,
+                "n": 62,
+                "mean": 0.3465661611007821,
+                "actual": 0.3225806451612903
+              },
+              {
+                "bin": 4,
+                "n": 47,
+                "mean": 0.4487071404600396,
+                "actual": 0.2978723404255319
+              },
+              {
+                "bin": 5,
+                "n": 21,
+                "mean": 0.5439425276097042,
+                "actual": 0.47619047619047616
+              },
+              {
+                "bin": 6,
+                "n": 1,
+                "mean": 0.6649257786870751,
+                "actual": 1.0
+              }
+            ]
+          }
+        }
+      },
+      {
+        "status": "experimental",
+        "train": 338,
+        "test": 97,
+        "cutoff": "2025-06-12",
+        "metrics": {
+          "up": {
+            "brier": 0.27019778852107007,
+            "baseline": 0.2631394479603612,
+            "accepted": false,
+            "beats_baseline": false,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.01992275374824403,
+              0.006273011785660555
+            ],
+            "predicted": 0.3950875076985488,
+            "observed": 0.5257731958762887,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 1,
+                "mean": 0.19732807568525404,
+                "actual": 0.0
+              },
+              {
+                "bin": 2,
+                "n": 5,
+                "mean": 0.2619061845243461,
+                "actual": 0.8
+              },
+              {
+                "bin": 3,
+                "n": 40,
+                "mean": 0.359439594378628,
+                "actual": 0.5
+              },
+              {
+                "bin": 4,
+                "n": 47,
+                "mean": 0.4334670902844536,
+                "actual": 0.5106382978723404
+              },
+              {
+                "bin": 5,
+                "n": 4,
+                "mean": 0.5165230574844515,
+                "actual": 0.75
+              }
+            ]
+          },
+          "down": {
+            "brier": 0.22783963839613935,
+            "baseline": 0.2263168324479672,
+            "accepted": false,
+            "beats_baseline": false,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.016645065772686634,
+              0.0142016901187676
+            ],
+            "predicted": 0.40445054202977615,
+            "observed": 0.32989690721649484,
+            "calibration": [
+              {
+                "bin": 2,
+                "n": 6,
+                "mean": 0.2827719264531248,
+                "actual": 0.0
+              },
+              {
+                "bin": 3,
+                "n": 45,
+                "mean": 0.34792361950890627,
+                "actual": 0.35555555555555557
+              },
+              {
+                "bin": 4,
+                "n": 35,
+                "mean": 0.4534079167361227,
+                "actual": 0.34285714285714286
+              },
+              {
+                "bin": 5,
+                "n": 10,
+                "mean": 0.537726872330318,
+                "actual": 0.3
+              },
+              {
+                "bin": 6,
+                "n": 1,
+                "mean": 0.6319623312012868,
+                "actual": 1.0
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "original": {
+      "status": "experimental",
+      "train": 338,
+      "test": 97,
+      "cutoff": "2025-06-12",
+      "metrics": {
+        "up": {
+          "brier": 0.27019778852107007,
+          "baseline": 0.2631394479603612,
+          "accepted": false,
+          "beats_baseline": false,
+          "operational": false,
+          "accepted_in_5_0": false
+        },
+        "down": {
+          "brier": 0.22783963839613935,
+          "baseline": 0.2263168324479672,
+          "accepted": false,
+          "beats_baseline": false,
+          "operational": false,
+          "accepted_in_5_0": false
+        }
+      }
+    },
+    "new": 466,
+    "revised": 0,
+    "lost": 0
+  },
+  "0edfd01": {
+    "model": "5.0.1 StandardScaler + LogisticRegression",
+    "experimental": true,
+    "operational": false,
+    "rule": "Brier inferiore alla frequenza train solo per confronto. Nessuna promozione operativa. Almeno 300 eventi, 200 train, 50 test, 20 società train e 20 per classe train.",
+    "source": "Yahoo Finance OHLCV, financial-v5, qualità 421",
+    "as_of_exclusive": "2026-12-17",
+    "labels": "±10% entro 10 sedute dalla prima apertura successiva, high/low. Maturazione 90 sedute.",
+    "features": [
+      "log1p RVOL",
+      "change/5",
+      "week/10",
+      "compression",
+      "RSI/25"
+    ],
+    "sha256": "0cd1ab58eb8f6f02a3cbfed6edcf8941f6686721c1fe20fae7cb897da5a61a38",
+    "total": 1224,
+    "mature": 1224,
+    "overlap_excluded": 0,
+    "symbols": {
+      "ALATA.PA": 6,
+      "BLNK": 5,
+      "NCMI": 7,
+      "NZF": 5,
+      "STC.TO": 10,
+      "TATT": 11,
+      "BPYPO": 11,
+      "LUNR": 5,
+      "SOFI": 4,
+      "BBCP": 8,
+      "DS.TO": 10,
+      "PFX": 12,
+      "AERT": 8,
+      "FCD-UN.TO": 9,
+      "FLC": 6,
+      "SAR": 8,
+      "SHOP": 4,
+      "AD8.AX": 8,
+      "KEQU": 8,
+      "RBB": 10,
+      "AVAL": 10,
+      "CLNE": 6,
+      "DKNG": 4,
+      "QBTS": 5,
+      "TACT": 10,
+      "HOOD": 7,
+      "RGTI": 5,
+      "ECCC": 11,
+      "PFS": 8,
+      "ROCK": 9,
+      "CAPL": 10,
+      "ALBKK.PA": 8,
+      "SMCI": 4,
+      "QCOM": 6,
+      "RDW": 5,
+      "PINS": 8,
+      "LYFT": 6,
+      "CRWS": 11,
+      "BFF.MI": 8,
+      "GWM.V": 5,
+      "HERZ": 9,
+      "NGVC": 8,
+      "ABNB": 6,
+      "DASH": 8,
+      "FRAF": 10,
+      "MBINN": 10,
+      "ALHGR.PA": 10,
+      "DEC": 9,
+      "DUG.AX": 10,
+      "PANW": 4,
+      "RGCO": 10,
+      "TAP": 7,
+      "ALKT": 8,
+      "BBAI": 3,
+      "CY4.MI": 9,
+      "OUT": 4,
+      "AMA.AX": 10,
+      "RDCM": 10,
+      "XPRO": 8,
+      "SNOW": 5,
+      "AI": 7,
+      "EOSE": 4,
+      "MRNA": 5,
+      "DNA": 5,
+      "ALT": 5,
+      "AVA": 8,
+      "CRSP": 4,
+      "EDIT": 6,
+      "HPQ": 5,
+      "INO": 5,
+      "JBIO": 9,
+      "KOSS": 8,
+      "NREF": 8,
+      "NSP": 8,
+      "RKLB": 5,
+      "RXRX": 6,
+      "UCB": 7,
+      "WASH": 9,
+      "OKTA": 7,
+      "KBH": 6,
+      "ACB.TO": 7,
+      "QS": 5,
+      "STAA": 5,
+      "LOKO.OL": 7,
+      "SLS": 5,
+      "BH6.AX": 9,
+      "SER": 7,
+      "DGICA": 7,
+      "NX": 8,
+      "SNAP": 7,
+      "CVNA": 6,
+      "ENPH": 4,
+      "ZGN": 7,
+      "ASTS": 5,
+      "ABSI": 6,
+      "LITE": 5,
+      "UBER": 5,
+      "RICK": 7,
+      "HRB": 6,
+      "KTOS": 8,
+      "ALPUL.PA": 8,
+      "ELV": 3,
+      "ERIE": 10,
+      "BTI.AX": 10,
+      "KOD": 3,
+      "COV.V": 5,
+      "ON": 4,
+      "NVAX": 4,
+      "ACHR": 4,
+      "BEAM": 4,
+      "CCS": 8,
+      "GABC": 8,
+      "TCBK": 6,
+      "SMMT": 4,
+      "YHGJ": 6,
+      "ABCL": 7,
+      "ATOS": 4,
+      "CAC": 8,
+      "COHR": 7,
+      "EXE": 7,
+      "IONQ": 4,
+      "JOBY": 3,
+      "SPCE": 6,
+      "WABC": 8,
+      "ALNOV.PA": 7,
+      "ASML": 4,
+      "TSLX": 6,
+      "FCEL": 3,
+      "ATER": 7,
+      "FAMI": 6,
+      "ORX.ST": 6,
+      "BE": 3,
+      "RCAT": 7,
+      "VTN": 8,
+      "APEI": 6,
+      "NEL.OL": 8,
+      "SOUN": 6,
+      "AAOI": 5,
+      "AIN": 7,
+      "BLK": 5,
+      "LCID": 3,
+      "NET": 7,
+      "NTLA": 3,
+      "RIVN": 4,
+      "VNA.DE": 5,
+      "VKI": 6,
+      "BNGO": 5,
+      "ESK.AX": 4,
+      "GME": 7,
+      "IMMR": 7,
+      "TSM": 5,
+      "DELL": 5,
+      "4DS.AX": 4,
+      "FSLR": 5,
+      "GIII": 6,
+      "PLS.AX": 5,
+      "SNDL": 8,
+      "TLRY": 5,
+      "OCGN": 7,
+      "LGI.AX": 9,
+      "SPWR": 6,
+      "MEOH": 6,
+      "PLTR": 4,
+      "TTC": 4,
+      "CRWD": 5,
+      "LX": 5,
+      "BNTX": 6,
+      "MU": 4,
+      "LCX.V": 8,
+      "GYRE": 7,
+      "UPST": 2,
+      "INTC": 2,
+      "PATH": 5,
+      "U": 6,
+      "AFRM": 5,
+      "HIVE": 3,
+      "HUT": 3,
+      "KLXE": 4,
+      "VERU": 3,
+      "HEI": 5,
+      "ZS": 5,
+      "SBC.MI": 8,
+      "PLUG": 1,
+      "COIN": 1,
+      "MARA": 2,
+      "RBLX": 4,
+      "AMAT": 2,
+      "ARM": 4,
+      "MVIS": 4,
+      "DDOG": 2,
+      "HPE": 3,
+      "NKX": 1,
+      "RUN": 1,
+      "OPEN": 2,
+      "CHPT": 3,
+      "BWN.AX": 5,
+      "AMC": 2,
+      "NCDL": 3,
+      "WJL.AX": 4,
+      "RIOT": 2,
+      "GRAL": 2,
+      "NIO": 2,
+      "EGG": 1,
+      "GLIBK": 2,
+      "GURN.SW": 2,
+      "PXED": 2,
+      "ITM.L": 1,
+      "CARL": 1,
+      "NHP": 1,
+      "MGRT": 1
+    },
+    "folds": [
+      {
+        "status": "experimental",
+        "train": 641,
+        "test": 480,
+        "cutoff": "2024-10-07",
+        "metrics": {
+          "up": {
+            "brier": 0.22117598869138005,
+            "baseline": 0.2247092325190667,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.0009663277751715228,
+              0.0078003896417629314
+            ],
+            "predicted": 0.265865156600228,
+            "observed": 0.32916666666666666,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 15,
+                "mean": 0.18434962043270758,
+                "actual": 0.26666666666666666
+              },
+              {
+                "bin": 2,
+                "n": 355,
+                "mean": 0.24677449175518565,
+                "actual": 0.29859154929577464
+              },
+              {
+                "bin": 3,
+                "n": 110,
+                "mean": 0.3385916935320723,
+                "actual": 0.43636363636363634
+              }
+            ]
+          },
+          "down": {
+            "brier": 0.20099869186377756,
+            "baseline": 0.20139051817922957,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.005111936906135589,
+              0.006189340163581825
+            ],
+            "predicted": 0.2831094364402632,
+            "observed": 0.2791666666666667,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 45,
+                "mean": 0.1785608305102578,
+                "actual": 0.13333333333333333
+              },
+              {
+                "bin": 2,
+                "n": 263,
+                "mean": 0.2492040266880408,
+                "actual": 0.2889733840304182
+              },
+              {
+                "bin": 3,
+                "n": 137,
+                "mean": 0.34135548750396477,
+                "actual": 0.27007299270072993
+              },
+              {
+                "bin": 4,
+                "n": 32,
+                "mean": 0.4363306453524286,
+                "actual": 0.40625
+              },
+              {
+                "bin": 5,
+                "n": 3,
+                "mean": 0.5294502200297057,
+                "actual": 0.6666666666666666
+              }
+            ]
+          }
+        }
+      },
+      {
+        "status": "experimental",
+        "train": 773,
+        "test": 358,
+        "cutoff": "2025-03-19",
+        "metrics": {
+          "up": {
+            "brier": 0.2288989138584131,
+            "baseline": 0.22890492278858188,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.0053712671521248725,
+              0.0056055110751361435
+            ],
+            "predicted": 0.26839360563286585,
+            "observed": 0.3407821229050279,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 21,
+                "mean": 0.18906512797881114,
+                "actual": 0.42857142857142855
+              },
+              {
+                "bin": 2,
+                "n": 245,
+                "mean": 0.24787142084201266,
+                "actual": 0.2979591836734694
+              },
+              {
+                "bin": 3,
+                "n": 87,
+                "mean": 0.3370148245500525,
+                "actual": 0.41379310344827586
+              },
+              {
+                "bin": 4,
+                "n": 5,
+                "mean": 0.4131510573726511,
+                "actual": 0.8
+              }
+            ]
+          },
+          "down": {
+            "brier": 0.1988074815637514,
+            "baseline": 0.2025315271624553,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.0021258405254126213,
+              0.009357361298973837
+            ],
+            "predicted": 0.27185166124191157,
+            "observed": 0.28212290502793297,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 41,
+                "mean": 0.1809841234140051,
+                "actual": 0.17073170731707318
+              },
+              {
+                "bin": 2,
+                "n": 202,
+                "mean": 0.24608823766721125,
+                "actual": 0.26732673267326734
+              },
+              {
+                "bin": 3,
+                "n": 99,
+                "mean": 0.335845943676935,
+                "actual": 0.31313131313131315
+              },
+              {
+                "bin": 4,
+                "n": 15,
+                "mean": 0.4293745427924195,
+                "actual": 0.6
+              },
+              {
+                "bin": 5,
+                "n": 1,
+                "mean": 0.503355089950599,
+                "actual": 0.0
+              }
+            ]
+          }
+        }
+      },
+      {
+        "status": "experimental",
+        "train": 891,
+        "test": 234,
+        "cutoff": "2025-08-20",
+        "metrics": {
+          "up": {
+            "brier": 0.23086075642643422,
+            "baseline": 0.23384099515786758,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.003813191551230957,
+              0.010089634070112591
+            ],
+            "predicted": 0.2671567880362041,
+            "observed": 0.3504273504273504,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 15,
+                "mean": 0.18822682951822595,
+                "actual": 0.5333333333333333
+              },
+              {
+                "bin": 2,
+                "n": 160,
+                "mean": 0.2472172480681109,
+                "actual": 0.2875
+              },
+              {
+                "bin": 3,
+                "n": 53,
+                "mean": 0.3333043257639397,
+                "actual": 0.4528301886792453
+              },
+              {
+                "bin": 4,
+                "n": 6,
+                "mean": 0.4118995002186354,
+                "actual": 0.6666666666666666
+              }
+            ]
+          },
+          "down": {
+            "brier": 0.20250928703702578,
+            "baseline": 0.20615558251173663,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.0034170117244774474,
+              0.010582860541634584
+            ],
+            "predicted": 0.2849068818647326,
+            "observed": 0.2905982905982906,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 19,
+                "mean": 0.18531725522041603,
+                "actual": 0.15789473684210525
+              },
+              {
+                "bin": 2,
+                "n": 132,
+                "mean": 0.2562787159322937,
+                "actual": 0.26515151515151514
+              },
+              {
+                "bin": 3,
+                "n": 70,
+                "mean": 0.3377398933147142,
+                "actual": 0.35714285714285715
+              },
+              {
+                "bin": 4,
+                "n": 13,
+                "mean": 0.4366614978512897,
+                "actual": 0.38461538461538464
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "original": {
+      "status": "experimental",
+      "train": 891,
+      "test": 234,
+      "cutoff": "2025-08-20",
+      "metrics": {
+        "up": {
+          "brier": 0.23086075642643422,
+          "baseline": 0.23384099515786758,
+          "accepted": false,
+          "beats_baseline": true,
+          "operational": false,
+          "accepted_in_5_0": true
+        },
+        "down": {
+          "brier": 0.20250928703702578,
+          "baseline": 0.20615558251173663,
+          "accepted": false,
+          "beats_baseline": true,
+          "operational": false,
+          "accepted_in_5_0": true
+        }
+      }
+    },
+    "new": 758,
+    "revised": 0,
+    "lost": 0
+  },
+  "0d3146b": {
+    "model": "5.0.1 StandardScaler + LogisticRegression",
+    "experimental": true,
+    "operational": false,
+    "rule": "Brier inferiore alla frequenza train solo per confronto. Nessuna promozione operativa. Almeno 300 eventi, 200 train, 50 test, 20 società train e 20 per classe train.",
+    "source": "Yahoo Finance OHLCV, financial-v5, qualità 421",
+    "as_of_exclusive": "2026-12-17",
+    "labels": "±10% entro 10 sedute dalla prima apertura successiva, high/low. Maturazione 90 sedute.",
+    "features": [
+      "log1p RVOL",
+      "change/5",
+      "week/10",
+      "compression",
+      "RSI/25"
+    ],
+    "sha256": "d90594fc055c096de79603399fb6dc2067c9265728bc7851ef5ba0f161e87d60",
+    "total": 1558,
+    "mature": 1557,
+    "overlap_excluded": 6,
+    "symbols": {
+      "ALATA.PA": 6,
+      "BLNK": 5,
+      "NCMI": 7,
+      "NZF": 5,
+      "ADSE": 12,
+      "STC.TO": 10,
+      "TATT": 11,
+      "BPYPO": 11,
+      "LUNR": 5,
+      "MHH": 11,
+      "NAZ": 10,
+      "SOFI": 4,
+      "BBCP": 8,
+      "CCEL": 11,
+      "DS.TO": 10,
+      "PFX": 12,
+      "XPEL": 5,
+      "AERT": 8,
+      "ALITL.PA": 10,
+      "FCD-UN.TO": 9,
+      "FLC": 6,
+      "MTRI": 7,
+      "OFS": 9,
+      "SAR": 8,
+      "SHOP": 4,
+      "AD8.AX": 8,
+      "KEQU": 8,
+      "RBB": 10,
+      "AVAL": 10,
+      "CLNE": 6,
+      "DKNG": 4,
+      "QBTS": 5,
+      "TACT": 10,
+      "HOOD": 7,
+      "RGTI": 5,
+      "ECCC": 11,
+      "PFS": 8,
+      "ROCK": 9,
+      "CAPL": 10,
+      "ALBKK.PA": 8,
+      "ATA.AX": 11,
+      "LUC.TO": 10,
+      "SMCI": 4,
+      "ELUT": 9,
+      "QCOM": 6,
+      "RDW": 5,
+      "PINS": 8,
+      "LYFT": 6,
+      "CRWS": 11,
+      "BFF.MI": 8,
+      "EMPD": 6,
+      "GWM.V": 5,
+      "GENC": 10,
+      "HERZ": 9,
+      "NGVC": 8,
+      "CHR": 8,
+      "ABNB": 6,
+      "DASH": 8,
+      "FRAF": 10,
+      "MBINN": 10,
+      "ALHGR.PA": 10,
+      "DEC": 9,
+      "DUG.AX": 10,
+      "PANW": 4,
+      "RGCO": 10,
+      "TAP": 7,
+      "ALKT": 8,
+      "BBAI": 3,
+      "CAT31.PA": 10,
+      "CY4.MI": 9,
+      "OUT": 4,
+      "AMA.AX": 10,
+      "RDCM": 10,
+      "XPRO": 8,
+      "OPXS": 10,
+      "SNOW": 5,
+      "AI": 7,
+      "CULP": 11,
+      "EOSE": 4,
+      "RDG.V": 3,
+      "GNSS": 9,
+      "CEMX.TO": 6,
+      "ALPM.PA": 11,
+      "MRNA": 5,
+      "DNA": 5,
+      "GRF": 10,
+      "ALT": 5,
+      "AVA": 8,
+      "CRSP": 4,
+      "EDIT": 6,
+      "HPQ": 5,
+      "INO": 5,
+      "JBIO": 9,
+      "KOSS": 8,
+      "NREF": 8,
+      "NSP": 8,
+      "RKLB": 5,
+      "RXRX": 6,
+      "UCB": 7,
+      "WASH": 9,
+      "OKTA": 7,
+      "ACB": 7,
+      "KBH": 6,
+      "ACB.TO": 7,
+      "QS": 5,
+      "STAA": 5,
+      "LOKO.OL": 7,
+      "SLS": 5,
+      "BAMI.TO": 8,
+      "BH6.AX": 9,
+      "SER": 7,
+      "DGICA": 7,
+      "NX": 8,
+      "SNAP": 7,
+      "CVNA": 6,
+      "ENPH": 4,
+      "ZGN": 7,
+      "ASTS": 5,
+      "ABSI": 6,
+      "LITE": 5,
+      "UBER": 5,
+      "KINS": 6,
+      "MUA": 7,
+      "RICK": 7,
+      "ALCLA.PA": 9,
+      "HRB": 6,
+      "KTOS": 8,
+      "ALPUL.PA": 8,
+      "ELV": 3,
+      "ERIE": 10,
+      "BTI.AX": 10,
+      "KOD": 3,
+      "COV.V": 5,
+      "ON": 4,
+      "NVAX": 4,
+      "ACHR": 4,
+      "BEAM": 4,
+      "CCS": 8,
+      "GABC": 8,
+      "TCBK": 6,
+      "SMMT": 4,
+      "YHGJ": 6,
+      "ABCL": 7,
+      "ATOS": 4,
+      "CAC": 8,
+      "CLNN": 8,
+      "COHR": 7,
+      "EXE": 7,
+      "IONQ": 4,
+      "JOBY": 3,
+      "SPCE": 6,
+      "WABC": 8,
+      "ALLIX.PA": 10,
+      "ALNOV.PA": 7,
+      "ASML": 4,
+      "VRCA": 7,
+      "TSLX": 6,
+      "FCEL": 3,
+      "ATER": 7,
+      "FAMI": 6,
+      "EGHT": 7,
+      "ORX.ST": 6,
+      "BE": 3,
+      "RCAT": 7,
+      "VTN": 8,
+      "APEI": 6,
+      "NEL.OL": 8,
+      "SOUN": 6,
+      "AAOI": 5,
+      "AIN": 7,
+      "BLK": 5,
+      "LCID": 3,
+      "NET": 7,
+      "NTLA": 3,
+      "RIVN": 4,
+      "VNA.DE": 5,
+      "VKI": 6,
+      "BNGO": 5,
+      "ESK.AX": 4,
+      "NEXM.V": 7,
+      "GME": 7,
+      "CTSO": 5,
+      "IMMR": 7,
+      "TSM": 5,
+      "DELL": 5,
+      "4DS.AX": 4,
+      "FSLR": 5,
+      "GIII": 6,
+      "PLS.AX": 5,
+      "SNDL": 8,
+      "TLRY": 5,
+      "KMX": 6,
+      "OCGN": 7,
+      "LGI.AX": 9,
+      "SPWR": 6,
+      "MEOH": 6,
+      "PLTR": 4,
+      "TTC": 4,
+      "VJET": 3,
+      "CRWD": 5,
+      "LX": 5,
+      "BNTX": 6,
+      "MU": 4,
+      "LCX.V": 8,
+      "GYRE": 7,
+      "TASK": 7,
+      "UPST": 2,
+      "INTC": 2,
+      "PATH": 5,
+      "U": 6,
+      "AFRM": 5,
+      "HIVE": 3,
+      "HUT": 3,
+      "KLXE": 4,
+      "VERU": 3,
+      "HEI": 5,
+      "ZS": 5,
+      "SBC.MI": 8,
+      "PLUG": 1,
+      "COIN": 1,
+      "MARA": 2,
+      "RBLX": 4,
+      "AMAT": 2,
+      "ARM": 4,
+      "BEEP": 5,
+      "MVIS": 4,
+      "ESF.MI": 5,
+      "DDOG": 2,
+      "PARP.PA": 5,
+      "HPE": 3,
+      "NKX": 1,
+      "RUN": 1,
+      "OPEN": 2,
+      "CHPT": 3,
+      "BWN.AX": 5,
+      "AMC": 2,
+      "BB1.AX": 4,
+      "NCDL": 3,
+      "PGE.V": 4,
+      "WJL.AX": 4,
+      "RIOT": 2,
+      "GRAL": 2,
+      "MRP": 3,
+      "YB": 2,
+      "NIO": 2,
+      "AIRE": 1,
+      "EGG": 1,
+      "GLIBK": 2,
+      "ELOG": 2,
+      "GURN.SW": 2,
+      "PXED": 2,
+      "ITM.L": 1,
+      "CARL": 1,
+      "NHP": 1,
+      "MGRT": 1
+    },
+    "folds": [
+      {
+        "status": "experimental",
+        "train": 810,
+        "test": 606,
+        "cutoff": "2024-10-21",
+        "metrics": {
+          "up": {
+            "brier": 0.2264365702516845,
+            "baseline": 0.22963024834719412,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.0009336064550860419,
+              0.007248310526533559
+            ],
+            "predicted": 0.27135456476657444,
+            "observed": 0.3415841584158416,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 12,
+                "mean": 0.19367055954373014,
+                "actual": 0.3333333333333333
+              },
+              {
+                "bin": 2,
+                "n": 439,
+                "mean": 0.24909991677984142,
+                "actual": 0.3052391799544419
+              },
+              {
+                "bin": 3,
+                "n": 152,
+                "mean": 0.3391004375551418,
+                "actual": 0.4407894736842105
+              },
+              {
+                "bin": 4,
+                "n": 3,
+                "mean": 0.40622985309580373,
+                "actual": 0.6666666666666666
+              }
+            ]
+          },
+          "down": {
+            "brier": 0.20539508524046285,
+            "baseline": 0.20625623056132775,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.004026906659827778,
+              0.005703692348359997
+            ],
+            "predicted": 0.2979748313175471,
+            "observed": 0.29042904290429045,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 34,
+                "mean": 0.1828919447113094,
+                "actual": 0.17647058823529413
+              },
+              {
+                "bin": 2,
+                "n": 305,
+                "mean": 0.2532546444714319,
+                "actual": 0.2754098360655738
+              },
+              {
+                "bin": 3,
+                "n": 212,
+                "mean": 0.34186096608605226,
+                "actual": 0.30660377358490565
+              },
+              {
+                "bin": 4,
+                "n": 49,
+                "mean": 0.438990091983218,
+                "actual": 0.3469387755102041
+              },
+              {
+                "bin": 5,
+                "n": 6,
+                "mean": 0.521119296173585,
+                "actual": 0.6666666666666666
+              }
+            ]
+          }
+        }
+      },
+      {
+        "status": "experimental",
+        "train": 983,
+        "test": 454,
+        "cutoff": "2025-03-31",
+        "metrics": {
+          "up": {
+            "brier": 0.23682018559531162,
+            "baseline": 0.2376882345051201,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.005267466571136731,
+              0.0065819447149578734
+            ],
+            "predicted": 0.27920480000494446,
+            "observed": 0.3634361233480176,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 16,
+                "mean": 0.1904638097976914,
+                "actual": 0.5
+              },
+              {
+                "bin": 2,
+                "n": 292,
+                "mean": 0.2492349716380288,
+                "actual": 0.3116438356164384
+              },
+              {
+                "bin": 3,
+                "n": 131,
+                "mean": 0.33974356689514057,
+                "actual": 0.42748091603053434
+              },
+              {
+                "bin": 4,
+                "n": 15,
+                "mean": 0.42856928426092744,
+                "actual": 0.6666666666666666
+              }
+            ]
+          },
+          "down": {
+            "brier": 0.19929128633510745,
+            "baseline": 0.2016093036585405,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.0032115095449062173,
+              0.008176549045707554
+            ],
+            "predicted": 0.2856719845268352,
+            "observed": 0.27973568281938327,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 39,
+                "mean": 0.181776447083022,
+                "actual": 0.20512820512820512
+              },
+              {
+                "bin": 2,
+                "n": 247,
+                "mean": 0.2511632412063657,
+                "actual": 0.2591093117408907
+              },
+              {
+                "bin": 3,
+                "n": 134,
+                "mean": 0.3399997941069519,
+                "actual": 0.29850746268656714
+              },
+              {
+                "bin": 4,
+                "n": 30,
+                "mean": 0.4320095204880647,
+                "actual": 0.4
+              },
+              {
+                "bin": 5,
+                "n": 4,
+                "mean": 0.5120552339998693,
+                "actual": 0.75
+              }
+            ]
+          }
+        }
+      },
+      {
+        "status": "experimental",
+        "train": 1122,
+        "test": 303,
+        "cutoff": "2025-09-11",
+        "metrics": {
+          "up": {
+            "brier": 0.23466992641472614,
+            "baseline": 0.23772201850571972,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.004047130700222451,
+              0.010443947819277101
+            ],
+            "predicted": 0.28047360379772024,
+            "observed": 0.36303630363036304,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 17,
+                "mean": 0.1888635394363989,
+                "actual": 0.4117647058823529
+              },
+              {
+                "bin": 2,
+                "n": 187,
+                "mean": 0.25228373514217795,
+                "actual": 0.3048128342245989
+              },
+              {
+                "bin": 3,
+                "n": 83,
+                "mean": 0.3356944879145482,
+                "actual": 0.4578313253012048
+              },
+              {
+                "bin": 4,
+                "n": 16,
+                "mean": 0.42082005073723067,
+                "actual": 0.5
+              }
+            ]
+          },
+          "down": {
+            "brier": 0.21603375105137854,
+            "baseline": 0.21700657797770972,
+            "accepted": false,
+            "beats_baseline": true,
+            "operational": false,
+            "brier_gain_ci95_by_symbol": [
+              -0.005860680882709459,
+              0.008145312991723108
+            ],
+            "predicted": 0.2917725952211701,
+            "observed": 0.31683168316831684,
+            "calibration": [
+              {
+                "bin": 1,
+                "n": 21,
+                "mean": 0.18116997743192143,
+                "actual": 0.23809523809523808
+              },
+              {
+                "bin": 2,
+                "n": 163,
+                "mean": 0.25568616165281827,
+                "actual": 0.3067484662576687
+              },
+              {
+                "bin": 3,
+                "n": 96,
+                "mean": 0.3403091703579495,
+                "actual": 0.3333333333333333
+              },
+              {
+                "bin": 4,
+                "n": 21,
+                "mean": 0.4385936458540906,
+                "actual": 0.3333333333333333
+              },
+              {
+                "bin": 5,
+                "n": 2,
+                "mean": 0.5227677796178838,
+                "actual": 1.0
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "original": {
+      "status": "experimental",
+      "train": 1128,
+      "test": 303,
+      "cutoff": "2025-09-11",
+      "metrics": {
+        "up": {
+          "brier": 0.23463504775552932,
+          "baseline": 0.23782162903931856,
+          "accepted": false,
+          "beats_baseline": true,
+          "operational": false,
+          "accepted_in_5_0": true
+        },
+        "down": {
+          "brier": 0.2161271631058506,
+          "baseline": 0.21695586263017425,
+          "accepted": false,
+          "beats_baseline": true,
+          "operational": false,
+          "accepted_in_5_0": true
+        }
+      }
+    },
+    "new": 334,
+    "revised": 0,
+    "lost": 0
+  }
+}

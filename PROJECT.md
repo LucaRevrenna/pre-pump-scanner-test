@@ -1,5 +1,11 @@
 # Progetto 5.0
 
+## Aggiornamento 5.0.1
+
+La 5.0.1 separa le barre regolari di cinque minuti dagli avvisi orari. portfolio.py deriva le attese dal ledger senza inserire ordini. storage.py arricchisce solo la copia filtrata della dashboard con calendario, copertura e audit ML. Il ciclo riparte dalla partizione 0. Le chiavi locali e l'identificativo dell'esperimento rimangono invariati.
+
+[Rapporto post-installazione](reports/5.0.1.md)
+
 ## Flusso e regole
 
 GitHub Actions pianifica schedule42.py. Il workflow operativo è limitato a main. In development-5.0 è previsto soltanto checks.yml. Il watchdog è un controllo separato di freschezza sullo stesso servizio. Non può rilevare un'indisponibilità totale di GitHub durante il guasto.

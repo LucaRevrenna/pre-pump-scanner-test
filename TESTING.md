@@ -1,5 +1,11 @@
 # Collaudo eseguito il 17 dicembre 2026
 
+## Aggiornamento 5.0.1
+
+Da un clone con cronologia completa usare `python dayzero.py verify`, `python -m unittest discover`, `python browser_check.py` e `python audit501.py`. Il confronto usa le fotografie 095d70c, 0edfd01 e 0d3146b. I test sintetici non contattano Yahoo. Per la verifica manuale a mercati aperti confrontare le barre concluse con il calendario locale, registrare il ritardo e controllare che le barre senza scambi non causino operazioni. I test Chromium simulano Web Share e usano una copia locale filtrata.
+
+[Rapporto post-installazione](reports/5.0.1.md)
+
 ## Riproduzione
 
 Usare i comandi in README.md in una copia isolata. `python -m unittest discover` include 29 test preesistenti e 42 aggiuntivi. `python browser_check.py` costruisce l'artefatto locale in una directory temporanea, avvia un server locale e usa Chromium. `python live_check.py` e `python live_check.py --wide` sono facoltativi e usano Yahoo in lettura. Non eseguono deliver.py o il workflow. Servono rete e tempo di mercato adeguato. Con tutte le borse chiuse l'asserzione sulle barre intraday può fallire. Queste prove utilizzano copie temporanee, azzerano la quarantena solo nella copia e limitano l'universo. I risultati cambiano con l'orario.

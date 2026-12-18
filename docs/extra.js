@@ -39,7 +39,9 @@ function prompt422(obj, kind = "azienda") {
       "Analizza la diagnostica dello scanner e proponi correzioni verificabili.",
   };
   return (
-    "PRE-PUMP 5.0 — Giorno Zero " + (data.experiment?.started || "in attesa") + " — " +
+    "PRE-PUMP 5.0.1 — Giorno Zero " +
+    (data.experiment?.started || "in attesa") +
+    " — " +
     (tasks[kind] || tasks.azienda) +
     " Non inventare dati o probabilità. Distingui dati osservati e ipotesi.\n" +
     safeFile5(obj ?? null)
@@ -103,7 +105,7 @@ function companyDetail(r) {
 }
 function report() {
   return {
-    version: "5.0",
+    version: "5.0.1",
     history: data.history,
     paper: data.paper,
     diagnostics: {
@@ -130,8 +132,8 @@ function renderPortfoliosAndHistory(p) {
       Object.entries(b)
         .map(
           ([k, v]) =>
-            `<article><h3>Strategia ${esc(k)} · ${esc(ruleText5(k))}</h3><p>Valore ${num(v.value)} € · rendimento ${num((v.value / v.initial - 1) * 100)}%</p><p>Liquidità ${num(v.cash)} € · aperte ${Object.keys(v.open).length} · concluse ${v.closed.length}</p><details><summary>Operazioni</summary>${Object.entries(
-              v.open,
+            `<article><h3>Strategia ${esc(k)} · ${esc(ruleText5(k))}</h3><p>Valore ${num(v.value)} € · rendimento ${num((v.value / v.initial - 1) * 100)}%</p><p>Liquidità ${num(v.cash)} € · aperte ${Object.keys(v.open || {}).length} · concluse ${(v.closed || []).length}</p><details><summary>Operazioni</summary>${Object.entries(
+              v.open || {},
             )
               .map(
                 ([s, x]) =>
@@ -139,11 +141,11 @@ function renderPortfoliosAndHistory(p) {
               )
               .join(
                 "",
-              )}${v.closed.map((x) => `<p>${esc(x.symbol)} · ${esc(x.reason)} · ${num(x.profit)} €</p>`).join("")}</details></article>`,
+              )}${(v.closed || []).map((x) => `<p>${esc(x.symbol)} · ${esc(x.reason)} · ${num(x.profit)} €</p>`).join("")}</details></article>`,
         )
         .join("") +
       (!Object.keys(b).length
-        ? "<p>In attesa della prima scansione 5.0.</p>"
+        ? "<p>In attesa della prima scansione 5.0.1.</p>"
         : "") +
       '<button data-click="sharePortfolios">Analizza portafogli con ChatGPT</button> <button data-click="copyPortfolios">Copia prompt</button> <button data-click="exportStrategies">Esporta JSON</button><p>Prezzi a barre chiuse, costi e cambio stimati. Dati mancanti possono ritardare le uscite.</p>';
     return;
@@ -176,7 +178,7 @@ function renderPortfoliosAndHistory(p) {
         )
         .join(
           "",
-        )}</select><h2>Diagnostica</h2><p>Versione 5.0 · ultimo aggiornamento portafogli: ${esc(data.paper?.updated)}</p><p>Errori portafogli: ${esc(data.paper?.errors?.length)}</p>${shareButtons422("report()", "diagnostica", "Condividi report")}</article>`,
+        )}</select><h2>Diagnostica</h2><p>Versione 5.0.1 · ultimo aggiornamento portafogli: ${shortDate5(data.paper?.updated)}</p><p>Errori portafogli: ${esc(data.paper?.errors?.length)}</p>${shareButtons422("report()", "diagnostica", "Condividi report")}</article>`,
     );
 }
 function csv42(rows, name) {
@@ -479,7 +481,7 @@ function renderStrategies(p) {
     let r = data.postmarket || {};
     $("main").insertAdjacentHTML(
       "beforeend",
-      `<article><h2>Post-Market Radar sperimentale</h2><p>${esc(r.updated || "In attesa")} · probabilità non stimabile</p>${(r.rows || []).map((x) => `<p>${esc(x.symbol)} · RVOL ${num(x.rvol)} · post-market ${x.post_return == null ? "n/d" : num(x.post_return) + "%"}</p>`).join("") || "Nessun segnale disponibile"}</article>`,
+      `<article><h2>Post-Market Radar sperimentale</h2><p>${shortDate5(r.updated)} · probabilità non stimabile</p>${(r.rows || []).map((x) => `<p>${esc(x.symbol)} · RVOL ${num(x.rvol)} · post-market ${x.post_return == null ? "n/d" : num(x.post_return) + "%"}</p>`).join("") || "Nessun segnale disponibile"}</article>`,
     );
   }
   if (p === "paper") {
@@ -547,7 +549,7 @@ function renderModels(p) {
   if (p === "scan")
     $("main").insertAdjacentHTML(
       "beforeend",
-      `<article><h2>Machine learning sperimentale</h2><p>Probabilità tecniche +10% / −10% entro 10 sedute, solo se il modello supera il riferimento nel test cronologico.</p>${data.rows
+      `<article><h2>Machine learning sperimentale</h2><p>Stime di ricerca escluse dalle decisioni operative. Probabilità tecniche +10% / −10% entro 10 sedute, solo se il modello supera il riferimento nel test cronologico.</p>${data.rows
         .slice(0, 30)
         .map(
           (r) =>

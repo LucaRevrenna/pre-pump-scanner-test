@@ -155,7 +155,66 @@ def publish_tree():
             "validation42.json",
             "weekly-report.json",
         ):
-            save(root / path.name, public(json.loads(path.read_text())))
+            obj = json.loads(path.read_text())
+            if path.name == "data.json" and obj.get("experiment", {}).get("started"):
+                from audit501 import diagnostics, coverage
+
+                def read(name):
+                    return json.loads((path.parent / name).read_text())
+
+                date = min(
+                    (
+                        r["ml"]["validation"]["as_of"]
+                        for r in obj["rows"]
+                        if r.get("ml", {}).get("validation", {}).get("as_of")
+                    ),
+                    default=obj["experiment"]["as_of"][:10],
+                )
+                pool = read("events42.json")
+                obj["ml_audit"] = diagnostics(pool, date)
+                obj["ml_audit"]["sample_fields"] = [
+                    "symbol",
+                    "date",
+                    "end",
+                    "features",
+                    "first_up_10",
+                    "first_down_10",
+                ]
+                obj["ml_audit"]["samples"] = [
+                    [
+                        e["symbol"],
+                        e["date"],
+                        e["end"],
+                        e["v"],
+                        e["hits"]["10"],
+                        e["down"]["10"],
+                    ]
+                    for e in pool
+                ]
+                obj["coverage_detail"] = coverage(
+                    obj,
+                    read("candidates.json")["parts"],
+                    read("universe.json")["symbols"],
+                )
+                from portfolio import describe_waiting
+
+                paper = obj["paper"]
+                if "waiting" not in paper:
+                    eligible = [
+                        h
+                        for h in obj["history"]
+                        if h.get("qualified") and h.get("classification_verified")
+                    ]
+                    describe_waiting(
+                        paper,
+                        eligible + obj.get("postmarket", {}).get("signals", []),
+                        obj["experiment"]["as_of"],
+                        paper["config"],
+                    )
+                from dayzero import tick
+
+                tick(obj, datetime.fromisoformat(obj["experiment"]["as_of"]))
+            save(root / path.name, public(obj))
 
 
 if __name__ == "__main__":

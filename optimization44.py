@@ -27,7 +27,7 @@ def record(root=Path(".")):
     ):
         if (root / file).exists():
             files[file] = hashlib.sha256((root / file).read_bytes()).hexdigest()
-    payload = {"release": "5.0", "config": config, "code": files}
+    payload = {"release": "5.0.1", "config": config, "code": files}
     data = (
         json.loads((root / "docs/data.json").read_text())
         if (root / "docs/data.json").exists()

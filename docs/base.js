@@ -188,7 +188,7 @@ function renderBase(p) {
           v.identity_version === 2 &&
           v.classification_verified === true &&
           v.pump &&
-          Date.now() - Date.parse(v.timestamp) < 10800000,
+          Date.now() - Date.parse(v.hourly_start || v.timestamp) < 10800000,
       )
       .sort((a, b) => b[1].rvol_hour - a[1].rvol_hour)
       .slice(0, 3);
@@ -199,7 +199,7 @@ function renderBase(p) {
           ? pumps
               .map(
                 ([k, v]) =>
-                  `<article><b>${esc(k)}</b><p>Ultima barra oraria: +${num(v.change_hour)}% · RVOL ${num(v.rvol_hour)}x</p><small>${esc(v.timestamp)} · non è una previsione</small></article>`,
+                  `<article><b>${esc(k)}</b><p>Ultima barra oraria: +${num(v.change_hour)}% · RVOL ${num(v.rvol_hour)}x</p><small>${shortDate5(v.hourly_start || v.timestamp)} · non è una previsione</small></article>`,
               )
               .join("")
           : "<p>Nessun segnale recente.</p>"),
@@ -224,10 +224,10 @@ async function load() {
     offline5 = r.headers.get("X-Offline") === "1";
     $("status").textContent = data.updated
       ? "Ultima scansione: " +
-        new Date(data.updated).toLocaleString("it-IT") +
+        shortDate5(data.updated) +
         " · " +
         (data.coverage ?? "in verifica") +
-        " titoli con dati nella scansione generale · " +
+        " titoli con dati nelle ultime partizioni disponibili · " +
         data.rows.length +
         " analisi approfondite"
       : "In attesa della prima scansione";
@@ -236,7 +236,7 @@ async function load() {
       "<br>Ultimo controllo intraday: " +
       esc(
         data.intraday_status?.updated
-          ? new Date(data.intraday_status.updated).toLocaleString("it-IT")
+          ? shortDate5(data.intraday_status.updated)
           : "non registrato",
       ) +
       " · " +

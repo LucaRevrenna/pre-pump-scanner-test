@@ -1,5 +1,11 @@
 # Piano di verifica e prosecuzione
 
+## Aggiornamento 5.0.1
+
+Prima dell'installazione controllare le variabili Actions e i test della PR. Dopo autorizzazione collaudare un'apertura USA, rotazione delle quattro partizioni, Android reale e condivisione in una conversazione esistente. Raccogliere esiti prospettici per più mesi prima di valutare qualsiasi promozione ML.
+
+[Rapporto post-installazione](reports/5.0.1.md)
+
 ## Prima del rilascio
 
 - P0. Rivedere i controlli della PR e ripetere su una copia aggiornata di main. Verificare integrità economica, compatibilità dei checkpoint e blocco delle operazioni se mancano dati. Provare recupero dopo interruzione forzata e cambio di configurazione con dati tardivi.
