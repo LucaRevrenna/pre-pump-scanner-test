@@ -1,0 +1,17 @@
+name: Controllo esecuzione singola 18 dicembre
+on:
+  push:
+    branches: [once-20261218-1545]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Controllo interruttori senza avvio
+        run: |
+          echo "Scansioni disattivate ${{ vars.ENABLE_SCANS == '0' }}"
+          echo "Watchdog disattivato ${{ vars.ENABLE_WATCHDOG == '0' }}"
+          echo "Push disattivato ${{ vars.ENABLE_PUSH == '0' }}"
+          echo "Pages abilitato ${{ vars.ENABLE_PAGES == '1' }}"
+          echo "Nessuna automazione abilitata ${{ (vars.ENABLE_SCANS || '0') == '0' && (vars.ENABLE_WATCHDOG || '0') == '0' && (vars.ENABLE_PUSH || '0') == '0' }}"
