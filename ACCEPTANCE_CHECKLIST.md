@@ -512,3 +512,15 @@ P · Rilascio sospeso. PR per sola revisione, nessun merge.
 | 19.13 | V | Procedura di pubblicazione. |
 | 19.14 | V | Procedura di ripristino. |
 | 19.15 | V | Piano di verifica operativa dopo la pubblicazione. |
+
+
+## Addendum 5.1 – Interfaccia
+
+| Requisito | Stato |
+|---|---|
+| Dashboard compatta con diagnostica chiusa | O |
+| Scheda semplice e analisi tecnica conservata | O |
+| Profilo, consenso e valuta con gestione dei dati mancanti | V (fixture sintetiche); O (Yahoo reale) |
+| Barre frequenze storiche, orizzonti e rischio senza inventare stime | V (test JS); O (browser) |
+| Conservazione schema, archivi e Giorno Zero | O (verifica CI e diff PR) |
+| Portafogli compatti, export completo e PWA | O (browser/CI/Android) |

@@ -7,6 +7,7 @@ const themes = {
 };
 function theme(n) {
   save("theme", n);
+  document.body.dataset.dark51 = String(n === "Soft Navy");
   themes[n].forEach((v, i) =>
     document.documentElement.style.setProperty(
       ["--bg", "--card", "--fg", "--accent"][i],
@@ -153,19 +154,21 @@ function renderPortfoliosAndHistory(p) {
   renderBase(p);
   if (p === "history") {
     $("main").insertAdjacentHTML("afterbegin", stats());
-    let cards = $("main").querySelectorAll("article");
+    let cards = $("main").querySelectorAll("article.history51");
     let h = [...data.history].sort((a, b) =>
       asc
         ? (a.performance ?? 0) - (b.performance ?? 0)
         : (b.performance ?? 0) - (a.performance ?? 0),
     );
     h.forEach((r, i) =>
-      cards[i + 1]?.insertAdjacentHTML(
+      cards[i]?.insertAdjacentHTML(
         "beforeend",
-        `<details><summary>Analisi originale e attuale</summary><button data-index="${data.history.indexOf(r)}" data-click="shareSignal">Analizza con ChatGPT</button> <button data-index="${data.history.indexOf(r)}" data-click="copySignal">Copia prompt</button>${originalDetail(r)}${r.current_analysis ? originalDetail(r.current_analysis) : "<p>Analisi attuale non disponibile</p>"}<button data-click="closeDetails">Chiudi</button></details>`,
+        `<details><summary>Scheda e storico del segnale</summary>${detail(r.current_analysis || r)}<details><summary>Analisi originale e attuale</summary><p>Dalla prima esecuzione: ${num(r.executable_return)}% · Dal segnale: ${num(r.signal_return)}% · Dal prezzo tecnico: ${num(r.performance)}%</p><p>Prezzo iniziale: ${num(r.price,4)} ${esc(r.currency || "")} · Ultimo prezzo equivalente: ${num(r.latest,4)} ${esc(r.currency || "")}</p><button data-index="${data.history.indexOf(r)}" data-click="shareSignal">Analizza con ChatGPT</button> <button data-index="${data.history.indexOf(r)}" data-click="copySignal">Copia prompt</button>${originalDetail(r)}${r.current_analysis ? originalDetail(r.current_analysis) : "<p>Analisi attuale non disponibile</p>"}<button data-click="closeDetails">Chiudi</button></details></details>`,
       ),
     );
   }
+  if (p === "history")
+    $("main").querySelectorAll("[data-fav]").forEach(b => b.onclick = () => toggle(b.dataset.fav));
   if (p === "settings")
     $("main").insertAdjacentHTML(
       "afterbegin",
@@ -434,6 +437,7 @@ function renderSearch(p) {
     );
     $("search42").oninput = () => {
       let q = $("search42").value.trim().toLowerCase();
+      for (const card of $("results42").querySelectorAll("[data-company-key]")) companyRows51.delete(card.dataset.companyKey);
       $("results42").innerHTML = q
         ? [
             ...new Map(
@@ -613,9 +617,10 @@ function saveRules42() {
 }
 
 function detail(r) {
-  return intelligenceDetail(r).replace(
+  return registeredDetail51(r, intelligenceDetail(r).replace(
     "<article>",
     () =>
       `<article><p>Ultimo prezzo giornaliero disponibile: ${num(r.latest_price)} (${esc(r.latest_price_date || "n/d")}); indicatori su chiusure precedenti.</p><p>${esc(r.signal_type || "")} ${esc((r.qualification_reasons || []).join(" · "))}</p>`,
-  );
+  ));
 }
+

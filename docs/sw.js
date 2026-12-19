@@ -1,4 +1,4 @@
-const CACHE = "pre-pump-504-" + new URL(self.registration.scope).pathname;
+const CACHE = "pre-pump-510-" + new URL(self.registration.scope).pathname;
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -6,11 +6,11 @@ self.addEventListener("install", (e) =>
       .then((c) =>
         c.addAll([
           "./",
-          "base.js?v=504",
-          "actions.js?v=504",
-          "extra.js?v=504",
-          "mobile43.js?v=504",
-          "app5.js?v=504",
+          "base.js?v=510",
+          "actions.js?v=510",
+          "extra.js?v=510",
+          "mobile43.js?v=510",
+          "app5.js?v=510",
           "manifest.json",
           "icon192.png",
           "icon512.png",
@@ -71,3 +71,4 @@ self.addEventListener("fetch", (e) => {
     })(),
   );
 });
+

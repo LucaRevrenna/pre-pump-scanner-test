@@ -32,6 +32,10 @@ const handlers = {
   settings() {
     show("settings");
   },
+  optimize() {
+    show("scan");
+    $("optimize51")?.scrollIntoView({ block: "start" });
+  },
   refresh() {
     load();
   },
@@ -172,3 +176,4 @@ for (const event of ["click", "change"])
     if (Object.hasOwn(handlers, key)) handlers[key].call(node);
   });
 load();
+
