@@ -149,6 +149,9 @@ def main():
         jobs = ["broad", "run", "intraday", "portfolio", "catalysts42", "monitor"]
     if not jobs:
         return
+    # Independent, bounded enrichment; never delay or change trade processing.
+    if "portfolio" in jobs:
+        jobs.insert(jobs.index("portfolio") + 1, "benchmark52")
     entries = record()
     env = {
         **os.environ,
@@ -182,7 +185,7 @@ def main():
                 ]
                 + (["verify"] if job == "postmarket_verify" else []),
                 env=env,
-                timeout=2700 if job == "broad" else 1200,
+                timeout=2700 if job == "broad" else 180 if job == "benchmark52" else 1200,
             )
         except subprocess.TimeoutExpired:
             result = subprocess.CompletedProcess(job, 124)
@@ -244,3 +247,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

@@ -108,6 +108,7 @@ function report() {
   return {
     version: "5.0.1",
     history: data.history,
+    benchmark52: data.benchmark52 ?? null,
     paper: data.paper,
     diagnostics: {
       deep: data.deep_status,
@@ -623,4 +624,5 @@ function detail(r) {
       `<article><p>Ultimo prezzo giornaliero disponibile: ${num(r.latest_price)} (${esc(r.latest_price_date || "n/d")}); indicatori su chiusure precedenti.</p><p>${esc(r.signal_type || "")} ${esc((r.qualification_reasons || []).join(" · "))}</p>`,
   ));
 }
+
 

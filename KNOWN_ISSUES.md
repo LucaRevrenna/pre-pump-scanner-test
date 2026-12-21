@@ -20,3 +20,22 @@ La 5.0 è installata nel test. La patch 5.0.1 richiede approvazione. I prezzi gr
 ## 5.1
 
 Il consenso analisti, quando disponibile, è acquisito dai metadati gratuiti Yahoo, non validato contro fonti indipendenti; è respinto se mancano minimo/media/massimo, conteggio, valuta coerente o freschezza. Il timestamp è di acquisizione, non la data effettiva di aggiornamento delle stime degli analisti. Per le vecchie analisi non si modifica il dato storico; il profilo arriva alle analisi successive al normale rinnovo della cache. Descrizione italiana orientativa da settore/industria e termini rilevati nel profilo, non traduzione integrale o ricerca specifica automatica. Per approfondire è presente l'estratto originale e il link Yahoo. I campioni storici non sono probabilità predittive validate; nessun target è una certezza. Collaudo browser/CI e aggiornamento Android da verificare prima del rilascio operativo.
+
+
+## 5.2
+
+SWDA.MI è un ETF sui mercati sviluppati, non tutto il mondo (emergenti esclusi).
+Quotazioni storiche ricostruite da Yahoo non equivalgono a prezzi eseguibili
+in tempo reale. Ultimo prezzo disponibile prima dell'istante di riferimento,
+con calendario di Milano e tolleranza 15 minuti in seduta; a mercati sfalsati
+i mark possono avere orari diversi. Le chiusure daily SWDA sono associate
+alla chiusura calendario + 10 minuti per l'asta; non è il timestamp effettivo
+del provider. Dati mancanti o sospetti producono n/d; l'ETF non entra nello
+scanner azionario. Titoli in valute diverse convertiti con cambio daily
+antecedente, non FX intraday. Rendimento azioni non include dividendi; SWDA
+ad accumulazione incorpora reinvestimento. Costi di liquidazione simulati
+per A–K e SWDA, fiscalità esclusa. Portafoglio manuale locale non confrontato.
+La curva drawdown è il campione recente dei portafogli, non l'intera storia.
+Campioni di segnalazioni ripetute e sovrapposte non sono indipendenti.
+I risultati non sono prova di vantaggio futuro. Verifica Yahoo reale e Android
+fisico dopo approvazione, con dati osservati nelle sedute successive.
