@@ -81,7 +81,7 @@ function renderBase(p) {
       h
         .map(
           (r) =>
-            `<article class="history51"><small>${esc(r.symbol)} · ${esc(r.proposed ? shortDate5(r.proposed) : r.date)}</small><h3>${esc(r.name || r.symbol)}</h3><div class="quick51"><div><small>Dal segnale</small><strong class="${r.signal_return > 0 ? "pos51" : r.signal_return < 0 ? "neg51" : ""}">${percent51(r.signal_return)}</strong></div><div><small>Massimo rialzo rilevato</small><strong>${r.peak == null ? "—" : percent51(Math.max(0, r.peak))}</strong></div></div><small>${r.stale ? "Dato da verificare" : "Ultima seduta: " + esc(r.latest_date || "n/d")}</small></article>`,
+            `<article class="history51"><small>${esc(r.symbol)} · ${esc(r.proposed ? shortDate5(r.proposed) : r.date)}</small><h3>${esc(r.name || r.symbol)}</h3><div class="quick51"><div><small>Dal segnale</small><strong class="${r.signal_return > 0 ? "pos51" : r.signal_return < 0 ? "neg51" : ""}">${percent51(r.signal_return)}</strong></div><div><small>Massimo rialzo rilevato</small><strong>${r.peak == null ? "—" : percent51(Math.max(0, r.peak))}</strong></div></div><small>${r.stale ? "Dato da verificare" : "Ultima seduta: " + esc(r.latest_date || "n/d")}</small>${benchmarkSignal52(r)}</article>`,
         )
         .join("");
     $("sort").onclick = () => {
@@ -89,23 +89,13 @@ function renderBase(p) {
       show(p);
     };
     $("csv").onclick = () => {
-      let a = document.createElement("a");
-      a.href = URL.createObjectURL(
-        new Blob(
-          [
-            "Ticker,Data,Prezzo iniziale,Rendimento %\n" +
-              h
-                .map((r) =>
-                  [r.symbol, r.date, r.price, r.performance].join(","),
-                )
-                .join("\n"),
-          ],
-          { type: "text/csv" },
-        ),
-      );
-      a.download = "storico.csv";
-      a.click();
-      URL.revokeObjectURL(a.href);
+      csv42(h.map(r => {
+        const pair = benchmarkFor52(r)?.current;
+        return {Ticker:r.symbol,Data:r.date,"Prezzo iniziale":r.price,
+          "Rendimento tecnico %":r.performance,"Rendimento dal segnale in EUR %":pair?.stock_pct,
+          "SWDA %":pair?.swda_pct,"Differenza pp":pair?.excess_pp,
+          "Data confronto":pair?.to_time,"Stato benchmark":data.benchmark52?.status};
+      }), "storico");
     };
     return;
   }
@@ -243,4 +233,5 @@ if ("serviceWorker" in navigator) {
   );
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
 }
+
 

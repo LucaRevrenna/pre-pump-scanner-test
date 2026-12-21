@@ -524,3 +524,13 @@ P · Rilascio sospeso. PR per sola revisione, nessun merge.
 | Barre frequenze storiche, orizzonti e rischio senza inventare stime | V (test JS); O (browser) |
 | Conservazione schema, archivi e Giorno Zero | O (verifica CI e diff PR) |
 | Portafogli compatti, export completo e PWA | O (browser/CI/Android) |
+
+
+## Addendum 5.2 – Benchmark
+
+- V (fixture sintetiche): confronto EUR as-of, nessun prezzo futuro, n/d su
+  assenze, costi stimati e preservazione storico e portafogli.
+- O: recupero SWDA reale, orizzonti e aggregati prospettici, grafici ed export
+  su Android; verificare CI e successivo ciclo normale.
+- V: integrazione derivata senza modifiche a strategie, capitale, dati
+  esistenti, configurazione, notifiche, Giorno Zero o calendario.

@@ -41,3 +41,17 @@ Separazione degli archivi PRE 5.0, nuovi portafogli e registri, protezione del p
 - Portafogli A–K in tabella, dettagli conservati; rendimento netto di liquidazione stimato accanto al valore patrimoniale, esportazioni invariate.
 - PWA cache 510. File di analisi con versione interfaccia 5.1 e campo interfaceVersion separato dalla versione del motore 5.0.1. Storage locale e schema export invariati.
 - Nessun merge o deploy automatico: PR separata, verifiche prima della promozione manuale.
+
+
+## 5.2 · Confronto con SWDA – 21 dicembre 2026
+
+Aggiunge una sezione derivata benchmark52. SWDA.MI (EUR, IE00B4L5Y983), rendimento
+prezzo da osservazione del segnale, differenza in punti percentuali, FX storico
+precedente disponibile, orizzonti di 5/10/20/60/90 sedute complete, medie, mediane,
+conteggi e coorti mensili a 20 sedute. Comparazione A–K dal Giorno Zero con
+buy & hold teorico a parità di capitale, costi e drawdown campionato.
+Il job benchmark è indipendente e limitato a 180 secondi, dopo il portafoglio;
+non cambia le strategie, le soglie, il calendario o gli archivi esistenti.
+Rendimento delle azioni senza dividendi; fiscalità esclusa. Maturazione e
+dati mancanti visibili; nessun nuovo segnale retroattivo o portafoglio.
+Export completo e report settimanale includono benchmark52; cache PWA 520.

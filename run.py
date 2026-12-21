@@ -134,6 +134,9 @@ def main():
             if factor != 1:
                 h["split_blocked"] = True
                 raise ValueError("Split: rendimento sospeso in attesa di verifica")
+            from benchmark52 import capture_stock
+
+            capture_stock(old, h, d, code, now)
             h["current_analysis"] = next(
                 (r for r in rows if r["symbol"] == h["symbol"]),
                 h.get("current_analysis"),
@@ -288,3 +291,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

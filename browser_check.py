@@ -51,6 +51,21 @@ def run():
             ],
             validation={"walk_forward": [{"test": 42}]},
         )
+        # Synthetic benchmark: no real quote or provider request in browser CI.
+        h = baseline["history"][0]
+        h["latest_intraday_time"] = now.isoformat()
+        pair = dict(stock_pct=18.5, swda_pct=4.2, excess_pp=14.3,
+                    to_time=now.isoformat(),
+                    market_start=dict(price=100,time=now.isoformat()),
+                    market_end=dict(price=104.2,time=now.isoformat()))
+        baseline["benchmark52"] = dict(
+            status="aggiornato", updated=now.isoformat(),
+            signals={h["proposed"]+"|"+h["symbol"]:dict(current=pair,horizons={"5":pair})},
+            summary=dict(current=dict(n=1,total=1,beat=1,median_excess_pp=14.3,
+                      mean_stock_pct=18.5,mean_swda_pct=4.2,positive=1,negative=0),
+                      horizons={"5":dict(n=1,median_excess_pp=14.3)}),
+            portfolios={}
+        )
         (root_site / "data.json").write_text(json.dumps(baseline))
         (root_site / "weekly-report.json").write_text(
             json.dumps(dict(report="test", experiment=baseline["experiment"]))
@@ -119,7 +134,7 @@ def run():
                                 "navigator.serviceWorker.ready.then(r=>{r.update()})"
                             )
                         page.wait_for_selector(".health5")
-                        assert "5.1" in page.locator("h1").inner_text()
+                        assert "5.2" in page.locator("h1").inner_text()
                         assert "5.0.1" in page.locator(".health5").text_content()
                         assert (
                             page.evaluate(
@@ -180,8 +195,9 @@ def run():
                         and "manual" in payload["books"]
                     )
                     assert "Giorno Zero" in page.locator(".health5").text_content()
-                    assert payload["interfaceVersion"] == "5.1"
+                    assert payload["interfaceVersion"] == "5.2"
                     assert payload["version"] == "5.0.1"
+                    assert payload["benchmark52"] == baseline["benchmark52"]
                     assert page.evaluate("localStorage.getItem('manual42')") == "legacy"
                     assert payload["experiment"] == baseline["experiment"]
                     assert payload["data"] == baseline
@@ -220,6 +236,11 @@ def run():
                     ).count()
                     page.locator("nav button").nth(1).click()
                     assert page.evaluate("page") == "history"
+                    assert "100.0%" in page.locator("#benchmarkHistory52").inner_text() or "100,0%" in page.locator("#benchmarkHistory52").inner_text()
+                    assert "14.30" in page.locator(".benchSignal52").first.inner_text() or "14,30" in page.locator(".benchSignal52").first.inner_text()
+                    page.evaluate("show('paper')")
+                    assert page.locator("#benchmarkPaper52").count() == 1
+                    page.evaluate("show('history')")
                     page.locator("nav button").first.click()
                     page.evaluate(
                         """()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.copied=t}});window.open=(...args)=>window.opened=args}"""
@@ -414,4 +435,5 @@ def run():
 
 if __name__ == "__main__":
     run()
+
 

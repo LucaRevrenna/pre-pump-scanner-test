@@ -552,6 +552,7 @@ function show(p) {
             ...optimization43(),
             version: "5.0.1",
             interfaceVersion: UI_VERSION,
+            benchmark52: data.benchmark52 ?? null,
             configuration: data.algorithm_config || data.paper?.config,
             thresholds: data.thresholds || {
               min_score: 60,
@@ -658,6 +659,7 @@ function show(p) {
     }
   }
   simplifyPage51(p, m);
+  renderBenchmark52(p, m);
 }
 const style5 = document.createElement("style");
 style5.textContent =
@@ -764,8 +766,8 @@ function restoreManual5(raw) {
 }
 
 
-// Version 5.1 is a presentation layer. The signal algorithm and export schema stay 5.0.1.
-const UI_VERSION = "5.1";
+// Interface 5.2, additive benchmark research. Signal algorithm and export schema stay 5.0.1.
+const UI_VERSION = "5.2";
 const positive51 = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
 const probabilityValue51 = (x) =>
   typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 100;
@@ -1158,3 +1160,78 @@ body:has(.running51) article.health5 { border-left-color: #16a34a; }
 @media (prefers-reduced-motion: no-preference) { .track51 span { transition: width .2s ease; } }
 `;
 document.head.append(style51);
+
+
+// Benchmark 5.2 is derived research, never an input to ranking or execution.
+function benchmarkFor52(r) {
+  return data.benchmark52?.signals?.[r.proposed + "|" + r.symbol];
+}
+function pp52(v) {
+  return Number.isFinite(v) ? (v > 0 ? "+" : "") + num(v, 2) + " pp" : "n/d";
+}
+function pct52(v) {
+  return Number.isFinite(v) ? percent51(v) : "n/d";
+}
+function comparison52(pair) {
+  const valid = pair && [pair.stock_pct, pair.swda_pct, pair.excess_pp].every(Number.isFinite);
+  return valid ? `<div class="benchTriple52"><div><small>Azione, EUR</small><strong>${pct52(pair.stock_pct)}</strong></div><div><small>SWDA</small><strong>${pct52(pair.swda_pct)}</strong></div><div><small>Differenza</small><strong class="${pair.excess_pp >= 0 ? "pos51" : "neg51"}">${pp52(pair.excess_pp)}</strong></div></div>` : '<p class="muted51">Confronto SWDA: n/d</p>';
+}
+function benchmarkSignal52(r) {
+  const s = benchmarkFor52(r);
+  const stale = data.benchmark52?.status !== "aggiornato" || r.stale ||
+    (s?.current && Date.parse(s.current.to_time) !== Date.parse(r.latest_intraday_time || r.quote?.time));
+  return `<div class="benchSignal52">${comparison52(stale ? null : s?.current)}
+    <small>${stale ? "Confronto non aggiornato." : s?.current ? "Confronto al " + esc(shortDate5(s.current.to_time)) : "In attesa di quotazioni confrontabili."}</small>
+    <details><summary>Confronto a 5–90 sedute</summary><table class="benchTable52"><thead><tr><th>Sedute</th><th>Azione €</th><th>SWDA</th><th>Diff.</th></tr></thead><tbody>
+    ${[5,10,20,60,90].map(n=>{const x=s?.horizons?.[n];return `<tr><td>${n}</td><td>${pct52(x?.stock_pct)}</td><td>${pct52(x?.swda_pct)}</td><td>${pp52(x?.excess_pp)}</td></tr>`;}).join("")}
+    </tbody></table><small>Chiusure delle sedute complete dopo il segnale. Azioni: dividendi esclusi; cambio stimato.</small>
+    ${s ? `<p>Massimo / minimo delle chiusure osservate (valuta locale, prime 90 sedute): ${pct52(s.max_close_local_pct)} / ${pct52(s.min_close_local_pct)}</p>
+    <p>Prima chiusura a +20% / +50% / +100%: ${[20,50,100].map(n=>s.first_close_targets?.[n] == null ? "n/d" : esc(s.first_close_targets[n])+" sedute").join(" / ")}</p>` : ""}
+    ${s?.current ? `<small>Prezzo SWDA iniziale ${num(s.current.market_start.price)} € del ${esc(shortDate5(s.current.market_start.time))}; finale ${num(s.current.market_end.price)} € del ${esc(shortDate5(s.current.market_end.time))}. Orari di borsa non simultanei.</small>` : ""}
+    </details></div>`;
+}
+function benchmarkBars52(rows) {
+  const max = Math.max(1, ...rows.map(x => Number.isFinite(x[1]) ? Math.abs(x[1]) : 0));
+  return rows.map(([label, value, n]) => `<div class="benchBar52"><div><b>${esc(label)}</b><span>${pp52(value)} · ${esc(n ?? 0)} segnali</span></div><div class="benchTrack52" aria-label="${esc(label)}: ${pp52(value)}"><span style="left:${Number.isFinite(value) && value < 0 ? 50-50*Math.abs(value)/max : 50}%;width:${Number.isFinite(value) ? 50*Math.abs(value)/max : 0}%;background:${value < 0 ? "#b83242" : "#16834a"}"></span></div></div>`).join("");
+}
+function renderBenchmark52(p, m) {
+  const b = data.benchmark52;
+  if (p === "history") {
+    const s = b?.summary?.current;
+    const valid = b?.status === "aggiornato" && s?.n > 0;
+    const monthly = Object.entries(b?.summary?.monthly20 || {}).filter(([,v])=>v.n);
+    const card = document.createElement("article");
+    card.id = "benchmarkHistory52";
+    card.innerHTML = `<h2>Lo scanner batte SWDA?</h2>
+      <div class="quick51"><div><small>Segnali sopra SWDA</small><strong>${valid ? num(100*s.beat/s.n,1)+"%" : "n/d"}</strong></div><div><small>Vantaggio mediano</small><strong>${valid ? pp52(s.median_excess_pp) : "n/d"}</strong></div></div>
+      <small>${valid ? esc(s.n)+" confrontabili su "+esc(s.total)+" · "+esc(shortDate5(b.updated)) : "In attesa di confronti aggiornati. Nessun dato mancante è contato come zero."}</small>
+      <h3>Vantaggio mediano a parità di orizzonte</h3>${benchmarkBars52([5,10,20,60,90].map(n=>[n+" sedute",b?.summary?.horizons?.[n]?.median_excess_pp,b?.summary?.horizons?.[n]?.n]))}
+      <details><summary>Statistiche e andamento nel tempo</summary>
+      <p>Rendimento medio in EUR: azioni ${valid ? pct52(s.mean_stock_pct) : "n/d"} · SWDA ${valid ? pct52(s.mean_swda_pct) : "n/d"}.</p>
+      <p>Segnali positivi / negativi: ${valid ? esc(s.positive)+" / "+esc(s.negative) : "n/d"}</p>
+      <h3>Coorti mensili · 20 sedute</h3>${monthly.length ? benchmarkBars52(monthly.map(([k,v])=>[k,v.median_excess_pp,v.n])) : "<p>Necessarie almeno 20 sedute complete.</p>"}
+      <small>Un'osservazione per segnale, anche se la stessa azione ricompare. Campioni sovrapposti, non indipendenti; statistiche descrittive. Il confronto attuale combina durate differenti, quello a orizzonte fisso no. Non è prova di redditività.</small></details>`;
+    exportButtons5(card,"benchmark SWDA",b ?? null);
+    m.prepend(card);
+  }
+  if (p === "paper") {
+    const card = document.createElement("article");
+    card.id = "benchmarkPaper52";
+    const rows = Object.entries(data.paper?.books || {}).sort(([a],[b])=>a.localeCompare(b));
+    card.innerHTML = `<h2>Portafogli contro SWDA</h2><p>Stesso capitale iniziale dal Giorno Zero, investimento teorico buy &amp; hold in SWDA, costi simulati uguali.</p><table class="benchTable52"><thead><tr><th>Strategia</th><th>Netto*</th><th>SWDA*</th><th>Diff.</th></tr></thead><tbody>
+    ${rows.map(([k,book])=>{const x=b?.status==="aggiornato" ? b.portfolios?.[k] : null;
+      const v=x && Date.parse(x.book_time)===Date.parse(book.curve?.at(-1)?.time) ? x : null;
+      return `<tr><td>${esc(k)}${v?.marks_uncertain ? " †" : ""}</td><td>${pct52(v?.stock_pct)}</td><td>${pct52(v?.swda_pct)}</td><td>${pp52(v?.excess_pp)}</td></tr>`;}).join("")}
+    </tbody></table><small>* Liquidazione stimata, commissioni e spread inclusi; dividendi delle azioni e fiscalità esclusi. † Quotazioni incomplete o da verificare. Manuale escluso perché locale.</small>
+    <details><summary>Rischio e metodo di confronto</summary>
+    <p>Data di riferimento: ${esc(shortDate5(b?.updated))}. Prezzi teorici, non esecuzioni. Il benchmark investe tutto il capitale iniziale salvo costi e resto non investibile.</p>
+    <table class="benchTable52"><thead><tr><th>Strategia</th><th>Drawdown</th><th>SWDA</th><th>Campione</th></tr></thead><tbody>
+      ${rows.map(([k])=>{const x=b?.status==="aggiornato" ? b.portfolios?.[k] : null;return `<tr><td>${esc(k)}</td><td>${pct52(x?.portfolio_drawdown_pct)}</td><td>${pct52(x?.swda_drawdown_pct)}</td><td>${x ? esc(x.risk_samples)+"/"+esc(x.risk_total) : "n/d"}</td></tr>`;}).join("")}</tbody></table>
+      <small>Drawdown solo su tutti gli istanti della curva recente abbinabili; se manca un dato resta n/d. Non è il drawdown intraday completo.</small></details>`;
+    exportButtons5(card,"confronto portafogli SWDA",b?.portfolios ?? {});
+    m.prepend(card);
+  }
+}
+const style52 = document.createElement("style");
+style52.textContent = `.benchTriple52{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}.benchTriple52 div{background:color-mix(in srgb,var(--fg) 6%,var(--card));border-radius:8px;padding:8px 5px;text-align:center}.benchTriple52 strong{display:block;font-size:1.04em;font-variant-numeric:tabular-nums}.benchTriple52 small{font-size:.77em}.benchSignal52{border-top:1px solid color-mix(in srgb,var(--fg) 15%,transparent);margin-top:12px;padding-top:5px}.benchTable52{width:100%;table-layout:fixed;font-size:.81em}.benchTable52 td,.benchTable52 th{padding:7px 3px;text-align:right}.benchTable52 td:first-child,.benchTable52 th:first-child{text-align:left}.benchBar52{margin:11px 0}.benchBar52>div:first-child{display:flex;justify-content:space-between;font-size:.83em;gap:6px}.benchTrack52{position:relative;background:color-mix(in srgb,var(--fg) 8%,var(--card));height:11px;border-radius:4px;margin-top:3px}.benchTrack52:before{content:"";position:absolute;left:50%;height:100%;border-left:1px solid var(--fg)}.benchTrack52 span{position:absolute;height:100%;border-radius:3px}`;
+document.head.append(style52);

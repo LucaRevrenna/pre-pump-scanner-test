@@ -68,7 +68,7 @@ const handlers = {
     );
   },
   downloadReport() {
-    exportData(report(), "report-5.0.1");
+    exportData(report(), "report-5.2");
   },
   sharePortfolios() {
     shareData(data.paper, "portafogli");
@@ -176,4 +176,5 @@ for (const event of ["click", "change"])
     if (Object.hasOwn(handlers, key)) handlers[key].call(node);
   });
 load();
+
 

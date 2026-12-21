@@ -41,3 +41,15 @@ Gli indicatori aggiuntivi sono sperimentali e non modificano la graduatoria. Mom
 Le variabili GitHub Actions ENABLE_SCANS, ENABLE_WATCHDOG ed ENABLE_PAGES attivano rispettivamente le scansioni pianificate, il controllo e il deploy solo se impostate a 1. Disattivare le scansioni ferma anche il watchdog, mentre workflow_dispatch resta disponibile su main. Per una prova senza pubblicazione e consegne usare ENABLE_PAGES=0 e ENABLE_PUSH=0. L'invio richiede ENABLE_PUSH=1 e secret NTFY_TOPIC, con COOLDOWN_SECONDS intero non negativo, APP_URL HTTPS e canale privato. Verificare permessi Actions, contents write e Pages con sorgente Actions prima di una futura abilitazione. Non inserire segreti negli archivi. Nessun interruttore modifica i permessi GitHub.
 
 Il checkpoint intermedio è limitato al file archive/v5/broad_progress.json e richiede runner GitHub, main e SCANNER_CHECKPOINT=1 nel workflow operativo. Le sessioni compresse del replay devono essere conservate insieme al manifesto. Per il ripristino usare una copia coerente dello stesso commit. Il riepilogo delle coorti è in monitor.research.forward. [Metodi e limiti](reports/audit.md).
+
+
+### 5.2 – valutazione indipendente del mercato
+
+SWDA.MI è il benchmark EUR scelto dall'utente. Il modulo benchmark52.py,
+eseguito separatamente dopo portfolio.py, usa solo informazioni osservabili
+e non contribuisce allo score. Stato derivato in data.benchmark52, separato
+da storico e ledger, con riferimenti temporali, confronto per segnale,
+orizzonti fissi e buy & hold teorico per A–K dal Giorno Zero. Nessuna modifica
+a investimenti virtuali o limiti. Nessun nuovo portafoglio. Le comparazioni
+con dati assenti restano mancanti. Esportazioni di ricerca includono il
+benchmark, il campione e la definizione; metodologie e limiti in KNOWN_ISSUES.md.

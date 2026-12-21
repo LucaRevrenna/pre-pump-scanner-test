@@ -132,6 +132,7 @@ def main():
                 "history": d.get("history", []),
                 "paper": d.get("paper", {}),
                 "monitor": m,
+                "benchmark52": d.get("benchmark52"),
             }
             save(Path("docs/weekly-report.json"), report)
             from antispam421 import enqueue
@@ -156,3 +157,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

@@ -37,3 +37,14 @@ Eseguire `python dayzero.py verify`, `python -m unittest discover` e `python bro
 ## 5.1 – Interfaccia semplificata
 
 Prove locali eseguite su copia: `python -m unittest -v test_company_profile` (3/3), `node test_ui51.cjs` (logica di preventivi/consenso, orizzonti, frequenze mancanti, prezzi e escaping), `node --check docs/*.js` (singoli file), compilazione Python dei file modificati. Il browser Chromium locale non è utilizzabile (eseguibile mancante), e non sono installate tutte le dipendenze del motore. Il collaudo di regressione completo resta al workflow Test isolati della PR. Aggiornato browser_check.py per verificare card, orizzonte, target e diagnostica collassata oltre ai test PWA/esportazioni precedenti. Nessuna prova Android fisica, nessuna chiamata Yahoo reale nel collaudo 5.1, nessun invio, nessuna pubblicazione. Prima del merge controllare esito CI e confronto file rispetto al main corrente. Dopo il merge aggiornare l'app e attendere la normale cache metadata (fino a circa 24 h) per i profili dei titoli.
+
+
+## 5.2 · Benchmark SWDA
+
+Prove sintetiche isolate: `python -m unittest -v test_benchmark52` verifica
+assenza di look-ahead, dati mancanti, base prezzo effettivamente segnalato
+invece di prezzo tecnico, FX, differenze, costi, drawdown e conservazione
+di storico/portafogli. `node --check docs/*.js` per singoli file; compilazione
+Python del nuovo modulo e integrazione. Browser_check include fixture benchmark
+e verifica versione, vista storico/portafogli ed export. CI completa richiesta
+prima del merge; nessun download Yahoo live o verifica Android fisica in locale.
