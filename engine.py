@@ -11,6 +11,8 @@ DEFAULT = "FAMI, GME, AMC, KOSS, SNDL, BBAI, LUNR, OPEN, PLUG, BNGO, GNS, MULN, 
 def features(d):
     c = d.Close
     v = d.Volume
+    baseline = v.shift().rolling(20).mean()
+    relative = v.div(baseline.where(baseline > 0))
     r = c.pct_change()
     obv = (np.sign(c.diff()) * v).fillna(0).cumsum()
     delta = c.diff()
@@ -19,7 +21,7 @@ def features(d):
     return pd.DataFrame(
         {
             "price": c,
-            "rvol": v / v.shift().rolling(20).mean(),
+            "rvol": relative.where(np.isfinite(relative)),
             "change": r * 100,
             "week": c.pct_change(5) * 100,
             "turnover": c * v,
@@ -70,6 +72,10 @@ def analyze(symbol, rv=3, change=12):
         raise ValueError("Storico insufficiente")
     # remove windows around splits; raw prices used for actual levels
     f = features(d)
+    if not np.isfinite(f.rvol.iloc[-1]):
+        raise ValueError(
+            "RVOL non definito: verificare i volumi delle 20 sedute precedenti"
+        )
     f["turnover"] = yf.turnover(d, identity["currency"])
     split = d.get("Stock Splits", pd.Series(0, index=d.index)).ne(0)
     bad = quality_bad.reindex(d.index).rolling(21, min_periods=1).max().astype(bool)

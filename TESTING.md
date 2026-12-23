@@ -48,3 +48,7 @@ di storico/portafogli. `node --check docs/*.js` per singoli file; compilazione
 Python del nuovo modulo e integrazione. Browser_check include fixture benchmark
 e verifica versione, vista storico/portafogli ed export. CI completa richiesta
 prima del merge; nessun download Yahoo live o verifica Android fisica in locale.
+
+## Regressione BIO-B
+
+Eseguire `python -m unittest test_broad_rvol`. In cartelle temporanee si controllano la media nulla, un rapporto valido, il rifiuto nell’analisi approfondita, la ripresa dopo interruzione e l’isolamento di valori non finiti annidati. Il replay diagnostico separato ha usato il checkpoint del commit 654e73e, i 25 orari registrati e le barre Yahoo del lotto 901–960, con identificazione e conversione valutaria simulate. Tutti i replay sono avanzati fino a 960 senza inserire BIO-B nei candidati. Nessun recupero retroattivo di segnali.
