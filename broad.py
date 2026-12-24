@@ -2,10 +2,20 @@ from storage import save
 import json, os, datetime, time
 from pathlib import Path
 from storage import atomic
-import hashlib, market
+import hashlib, market, math
+from copy import deepcopy
 from engine import features, DEFAULT
 from quality421 import checked, surge
 from identity import identify
+
+
+def checked_payload(value):
+    """Reject only the affected observation before modifying shared state."""
+    try:
+        json.dumps(value, allow_nan=False)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise ValueError(f"Checkpoint non serializzabile: {exc}") from exc
+    return value
 
 
 def partition(symbol, total):
@@ -83,22 +93,38 @@ def main():
                     )
                     if s in tracking:
                         try:
+                            staged = {
+                                t: {s: deepcopy(group[s])}
+                                for t, group in cohorts.items()
+                                if s in group
+                            }
                             observe(
-                                cohorts,
+                                staged,
                                 s,
                                 bars,
                                 bad,
                                 datetime.datetime.now(datetime.timezone.utc),
                                 fx_cache,
                             )
-                        except (ValueError, KeyError, IndexError) as exc:
-                            errors.append(f"Coorti {s}: {type(exc).__name__}")
+                            for t, group in checked_payload(staged).items():
+                                cohorts[t][s] = group[s]
+                        except (
+                            ValueError,
+                            KeyError,
+                            IndexError,
+                            TypeError,
+                            OverflowError,
+                        ) as exc:
+                            errors.append(f"{s}: coorti: {type(exc).__name__}: {exc}")
                     f = features(bars)
-                    a = f.iloc[-1]
                     count += 1
                     covered.append(s)
                     if len(bars) < 22:
                         continue
+                    if not math.isfinite(f.rvol.iloc[-1]):
+                        errors.append(
+                            f"{s}: RVOL non definito al {bars.index[-1].date()} (base 20 sedute)"
+                        )
                     if not (
                         f.rvol.iloc[-2:].max() >= 1.5
                         or (bars.Close / bars.Close.shift(20)).iloc[-2:].max() >= 1.5
@@ -109,8 +135,16 @@ def main():
                     liquid = market.turnover(bars, meta["currency"])
                     candidate = surge(bars, liquid)
                     if candidate:
-                        surges.append({"symbol": s, **candidate, **meta})
+                        surges.append(
+                            checked_payload({"symbol": s, **candidate, **meta})
+                        )
                     a = features(bars).iloc[-1]
+                    if not math.isfinite(a.rvol):
+                        if math.isfinite(f.rvol.iloc[-1]):
+                            errors.append(
+                                f"{s}: RVOL non definito al {bars.index[-1].date()} (seduta completa)"
+                            )
+                        continue
                     if (
                         not bad.loc[bars.index].iloc[-21:].any()
                         and a.rvol >= 1.5
@@ -119,11 +153,13 @@ def main():
                         and liquid.iloc[-1] >= 100000
                     ):
                         rows.append(
-                            {
-                                "symbol": s,
-                                "rvol": float(a.rvol),
-                                "date": str(bars.index[-1].date()),
-                            }
+                            checked_payload(
+                                {
+                                    "symbol": s,
+                                    "rvol": float(a.rvol),
+                                    "date": str(bars.index[-1].date()),
+                                }
+                            )
                         )
                 except Exception as e:
                     errors.append(f"{s}: {type(e).__name__}: {e}")
@@ -174,11 +210,18 @@ def main():
         if str(shard) in parts:
             archive("previous_broad", parts[str(shard)])
         parts[str(shard)] = part
+    anomalies = [
+        e
+        for e in errors
+        if "RVOL non definito" in e or "Checkpoint non serializzabile" in e
+    ]
     save(
         p,
         {
             "parts": parts,
-            "last_attempt": dict(count=count, shard=shard, attempted=len(symbols)),
+            "last_attempt": dict(
+                count=count, shard=shard, attempted=len(symbols), anomalies=anomalies
+            ),
         },
     )
 

@@ -55,3 +55,7 @@ non cambia le strategie, le soglie, il calendario o gli archivi esistenti.
 Rendimento delle azioni senza dividendi; fiscalità esclusa. Maturazione e
 dati mancanti visibili; nessun nuovo segnale retroattivo o portafoglio.
 Export completo e report settimanale includono benchmark52; cache PWA 520.
+
+## Correzione RVOL e checkpoint del 23 dicembre 2026
+
+Il volume relativo richiede una media positiva e un rapporto finito. I titoli senza riferimento utilizzabile restano nella copertura dei dati ricevuti, con diagnostica per simbolo. La selezione RVOL li esclude. Le osservazioni di coorte e i candidati sono validati prima di aggiornare lo stato condiviso. La serializzazione JSON resta rigorosa. Nessuna modifica alle strategie o ai dati pregressi.
