@@ -134,7 +134,7 @@ def run():
                                 "navigator.serviceWorker.ready.then(r=>{r.update()})"
                             )
                         page.wait_for_selector(".health5")
-                        assert "5.2" in page.locator("h1").inner_text()
+                        assert "5.3" in page.locator("h1").inner_text()
                         assert "5.0.1" in page.locator(".health5").text_content()
                         assert (
                             page.evaluate(
@@ -195,7 +195,7 @@ def run():
                         and "manual" in payload["books"]
                     )
                     assert "Giorno Zero" in page.locator(".health5").text_content()
-                    assert payload["interfaceVersion"] == "5.2"
+                    assert payload["interfaceVersion"] == "5.3"
                     assert payload["version"] == "5.0.1"
                     assert payload["benchmark52"] == baseline["benchmark52"]
                     assert page.evaluate("localStorage.getItem('manual42')") == "legacy"
@@ -240,6 +240,53 @@ def run():
                     assert "14.30" in page.locator(".benchSignal52").first.inner_text() or "14,30" in page.locator(".benchSignal52").first.inner_text()
                     page.evaluate("show('paper')")
                     assert page.locator("#benchmarkPaper52").count() == 1
+                    # A–K charts use only recorded marks and preserve the original books.
+                    assert page.locator(".strategy53").count() == 11
+                    empty_book = page.locator('.strategy53[data-strategy="B"]')
+                    empty_book.locator(":scope > summary").click()
+                    assert empty_book.locator(".chartEmpty53").is_visible()
+                    assert not empty_book.locator("canvas").is_visible()
+                    page.evaluate("""() => {
+                        window.savedBook53=structuredClone(data.paper.books.A);
+                        Object.assign(data.paper.books.A, {
+                            initial:20000,
+                            daily:{"2026-12-17":20000,"2026-12-18":20200,"2026-12-19":19600},
+                            curve:[
+                                {time:"2026-12-18T10:00:00Z",value:20400},
+                                {time:"2026-12-19T12:00:00Z",value:19800},
+                                {time:"2026-12-18T10:00:00Z",value:20600},
+                                {time:"invalid",value:21000},
+                                {time:"2026-12-19T13:00:00Z",value:null}
+                            ]
+                        });
+                        window.bookJson53=JSON.stringify(data.paper.books.A);
+                        show("paper");
+                    }""")
+                    strategy = page.locator('.strategy53[data-strategy="A"]')
+                    assert not strategy.evaluate("d=>d.open")
+                    strategy.locator(":scope > summary").click()
+                    chart = strategy.locator(".portfolioChart53")
+                    assert chart.is_visible()
+                    page.wait_for_function("""() => {
+                        const c=document.querySelector('.strategy53[data-strategy="A"] canvas');
+                        return c.width>0 && c.getContext("2d").getImageData(0,0,c.width,c.height)
+                            .data.some((v,i)=>i%4===3 && v>0);
+                    }""")
+                    assert chart.locator(".chartReturn53").inner_text() == "-2,00%"
+                    assert "19.600,00" in chart.locator(".chartDate53").inner_text()
+                    result = page.evaluate("portfolioSeries53(data.paper.books.A)")
+                    assert [p["value"] for p in result["daily"]] == [20000,20200,19600]
+                    assert [p["value"] for p in result["recent"]] == [20600,19800]
+                    chart.locator("select").select_option("recent")
+                    assert chart.locator(".chartReturn53").inner_text() == "-1,00%"
+                    chart.locator("input").evaluate(
+                        "e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}))}"
+                    )
+                    assert chart.locator(".chartReturn53").inner_text() == "+3,00%"
+                    assert "20.600,00" in chart.locator(".chartDate53").inner_text()
+                    assert page.evaluate("JSON.stringify(data.paper.books.A)===window.bookJson53")
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                    page.evaluate("data.paper.books.A=window.savedBook53;delete window.savedBook53;delete window.bookJson53;show('paper')")
                     page.evaluate("show('history')")
                     page.locator("nav button").first.click()
                     page.evaluate(
@@ -435,5 +482,6 @@ def run():
 
 if __name__ == "__main__":
     run()
+
 
 

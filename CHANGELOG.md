@@ -55,3 +55,14 @@ non cambia le strategie, le soglie, il calendario o gli archivi esistenti.
 Rendimento delle azioni senza dividendi; fiscalità esclusa. Maturazione e
 dati mancanti visibili; nessun nuovo segnale retroattivo o portafoglio.
 Export completo e report settimanale includono benchmark52; cache PWA 520.
+
+
+## 5.3 · Grafici dei portafogli virtuali – 25 dicembre 2026
+
+All'apertura di ciascuna strategia A–K compare il rendimento percentuale
+rispetto al capitale iniziale. Vista giornaliera dall'inizio (storico
+permanente) e dettaglio delle rilevazioni recenti (curva fino a 3000 punti);
+selezione interattiva di data, percentuale e valore in euro. Nessuna stima
+sostituisce dati mancanti. Valore patrimoniale rilevato, non netto di una
+liquidazione ipotetica. Interfaccia e cache PWA 530; motore 5.0.1, confronto
+SWDA 5.2, dati, strategie, Giorno Zero e automazioni invariati.

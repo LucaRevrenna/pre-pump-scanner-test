@@ -48,3 +48,14 @@ di storico/portafogli. `node --check docs/*.js` per singoli file; compilazione
 Python del nuovo modulo e integrazione. Browser_check include fixture benchmark
 e verifica versione, vista storico/portafogli ed export. CI completa richiesta
 prima del merge; nessun download Yahoo live o verifica Android fisica in locale.
+
+
+## 5.3 · Grafici portafogli
+
+Browser_check.py verifica nelle due dimensioni desktop e smartphone: presenza
+dei grafici A–K, apertura su richiesta, caso senza dati, disegno Canvas,
+valori percentuali e in EUR, passaggio da vista daily a recente, selezione
+interattiva, priorità allo storico daily, esclusione dei campioni invalidi,
+deduplicazione, integrità del book e assenza di overflow orizzontale.
+Fixture sintetiche isolate; nessuna interrogazione aggiuntiva a Yahoo.
+Resta da verificare la PWA sul dispositivo Android fisico prima dell'uso.

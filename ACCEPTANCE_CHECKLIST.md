@@ -534,3 +534,12 @@ P · Rilascio sospeso. PR per sola revisione, nessun merge.
   su Android; verificare CI e successivo ciclo normale.
 - V: integrazione derivata senza modifiche a strategie, capitale, dati
   esistenti, configurazione, notifiche, Giorno Zero o calendario.
+
+
+## Addendum 5.3 – Grafici portafogli
+
+- O (browser CI): grafico accessibile dall'apertura di ogni strategia A–K,
+  ritorno percentuale e valore EUR, vista giornaliera e dettaglio recente,
+  stato senza dati, interazione desktop/mobile.
+- V (scope): nessun nuovo dato persistito e nessuna modifica alle strategie,
+  Giorno Zero, archivi o motore. Confronto SWDA invariato.
