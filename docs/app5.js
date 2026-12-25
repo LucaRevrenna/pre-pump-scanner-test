@@ -766,8 +766,8 @@ function restoreManual5(raw) {
 }
 
 
-// Interface 5.2, additive benchmark research. Signal algorithm and export schema stay 5.0.1.
-const UI_VERSION = "5.2";
+// Interface 5.3, portfolio charts and benchmark research. Signal algorithm and export schema stay 5.0.1.
+const UI_VERSION = "5.3";
 const positive51 = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
 const probabilityValue51 = (x) =>
   typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 100;
@@ -1088,6 +1088,16 @@ function simplifyPage51(p, m) {
         d.append(summary);
         a.before(d);
         d.append(a);
+        const strategy = /^Strategia ([A-K])(?:\s|$)/.exec(h3 || "");
+        if (strategy && data.paper?.books?.[strategy[1]]) {
+          d.classList.add("strategy53");
+          d.dataset.strategy = strategy[1];
+          const chart = portfolioChart53(data.paper.books[strategy[1]], strategy[1]);
+          a.querySelector(":scope > h3").after(chart);
+          d.addEventListener("toggle", () => {
+            if (d.open) requestAnimationFrame(() => { if (d.open && d.isConnected) chart.redraw53(); });
+          });
+        }
       }
     }
   }
@@ -1235,3 +1245,195 @@ function renderBenchmark52(p, m) {
 const style52 = document.createElement("style");
 style52.textContent = `.benchTriple52{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}.benchTriple52 div{background:color-mix(in srgb,var(--fg) 6%,var(--card));border-radius:8px;padding:8px 5px;text-align:center}.benchTriple52 strong{display:block;font-size:1.04em;font-variant-numeric:tabular-nums}.benchTriple52 small{font-size:.77em}.benchSignal52{border-top:1px solid color-mix(in srgb,var(--fg) 15%,transparent);margin-top:12px;padding-top:5px}.benchTable52{width:100%;table-layout:fixed;font-size:.81em}.benchTable52 td,.benchTable52 th{padding:7px 3px;text-align:right}.benchTable52 td:first-child,.benchTable52 th:first-child{text-align:left}.benchBar52{margin:11px 0}.benchBar52>div:first-child{display:flex;justify-content:space-between;font-size:.83em;gap:6px}.benchTrack52{position:relative;background:color-mix(in srgb,var(--fg) 8%,var(--card));height:11px;border-radius:4px;margin-top:3px}.benchTrack52:before{content:"";position:absolute;left:50%;height:100%;border-left:1px solid var(--fg)}.benchTrack52 span{position:absolute;height:100%;border-radius:3px}`;
 document.head.append(style52);
+
+
+// 5.3: read-only chart from the recorded portfolio curves. No generated marks.
+function portfolioSeries53(book) {
+  const valid = v => typeof v === "number" && Number.isFinite(v) && v >= 0;
+  if (!book || !valid(book.initial) || book.initial === 0)
+    return {daily: [], recent: []};
+  const item = (time, value) => ({time, value, pct: (value / book.initial - 1) * 100});
+  const byTime = new Map();
+  for (const row of Array.isArray(book.curve) ? book.curve : []) {
+    if (!row || typeof row.time !== "string" ||
+        !/(?:Z|[+-]\d\d:\d\d)$/.test(row.time) || !valid(row.value)) continue;
+    const time = Date.parse(row.time);
+    if (Number.isFinite(time)) byTime.set(time, item(time, row.value));
+  }
+  const recent = [...byTime.values()].filter(p => Number.isFinite(p.pct)).sort((a,b) => a.time-b.time);
+  const byDay = new Map();
+  for (const p of recent) {
+    const day = new Date(p.time).toISOString().slice(0,10);
+    byDay.set(day, item(Date.parse(day), p.value));
+  }
+  // The permanent daily series is authoritative when available. The intraday
+  // curve supplies only missing dates (and powers the separate detail view).
+  for (const [day, value] of Object.entries(book.daily || {})) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !valid(value)) continue;
+    const time = Date.parse(day);
+    if (!Number.isFinite(time) || new Date(time).toISOString().slice(0,10) !== day) continue;
+    byDay.set(day, item(time, value));
+  }
+  const daily = [...byDay.values()].filter(p => Number.isFinite(p.pct)).sort((a,b) => a.time-b.time);
+  return {daily, recent};
+}
+
+function portfolioChart53(book, strategy) {
+  const series = portfolioSeries53(book);
+  const section = document.createElement("section");
+  section.className = "portfolioChart53";
+  section.setAttribute("aria-label", "Rendimento storico strategia " + strategy);
+  section.innerHTML = `<h4>Rendimento nel tempo</h4>
+    <div class="chartHead53"><div><small>Rendimento rilevato</small><strong class="chartReturn53">n/d</strong><small class="chartDate53"></small></div>
+    <label class="chartPeriod53">Vista <select aria-label="Periodo del grafico"><option value="daily">Dall'inizio</option><option value="recent">Dettaglio recente</option></select></label></div>
+    <canvas class="chartCanvas53" role="img" aria-label="Grafico del rendimento percentuale del portafoglio"></canvas>
+    <label class="chartExplore53">Esplora le rilevazioni <input type="range" min="0" max="0" value="0" step="1" aria-label="Seleziona rilevazione"></label>
+    <p class="chartEmpty53" hidden>Nessuna rilevazione disponibile.</p>
+    <small class="chartNote53"></small>
+    <small>Valore patrimoniale registrato (liquidità + posizioni), inclusi i costi già sostenuti; esclusi costi ipotetici di vendita e fiscalità. La linea unisce solo rilevazioni disponibili.</small>`;
+  const select = section.querySelector("select"), range = section.querySelector("input");
+  const canvas = section.querySelector("canvas"), chartReturn = section.querySelector(".chartReturn53");
+  const date = section.querySelector(".chartDate53"), empty = section.querySelector(".chartEmpty53");
+  const note = section.querySelector(".chartNote53"), explore = section.querySelector(".chartExplore53");
+  const dailyDate = new Intl.DateTimeFormat("it-IT", {day:"2-digit", month:"short", year:"numeric", timeZone:"UTC"});
+  const shortDay = new Intl.DateTimeFormat("it-IT", {day:"2-digit", month:"2-digit", timeZone:"UTC"});
+  const timeDate = new Intl.DateTimeFormat("it-IT", {day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", timeZone:"Europe/Rome"});
+  const recentDay = new Intl.DateTimeFormat("it-IT", {day:"2-digit", month:"2-digit", timeZone:"Europe/Rome"});
+  const shortTime = new Intl.DateTimeFormat("it-IT", {hour:"2-digit", minute:"2-digit", timeZone:"Europe/Rome"});
+  const euro = new Intl.NumberFormat("it-IT", {style:"currency",currency:"EUR"});
+  const percent = v => (v > 0 ? "+" : "") + v.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
+  const points = () => series[select.value];
+  let geometry = null;
+  let index = 0;
+  function refreshSelection() {
+    const p = points()[index];
+    chartReturn.textContent = p ? percent(p.pct) : "n/d";
+    chartReturn.classList.toggle("pos51", Boolean(p && p.pct > 0));
+    chartReturn.classList.toggle("neg51", Boolean(p && p.pct < 0));
+    date.textContent = p ? (select.value === "daily" ? dailyDate : timeDate).format(p.time) + " · " + euro.format(p.value) : "";
+    range.setAttribute("aria-valuetext", p ? date.textContent + " · " + percent(p.pct) : "Nessun dato");
+    canvas.setAttribute("aria-label", p ? "Rendimento strategia "+strategy+": "+date.textContent+"; "+percent(p.pct) : "Grafico senza rilevazioni");
+  }
+  function draw() {
+    const ps = points();
+    const w = Math.floor(canvas.getBoundingClientRect().width);
+    if (!ps.length || w < 60) return;
+    const height = 220, ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(height * ratio);
+    const c = canvas.getContext("2d");
+    if (!c) return;
+    c.scale(ratio, ratio);
+    const css = getComputedStyle(section);
+    const fg = css.color || "#17253d";
+    const dark = document.body.dataset.dark51 === "true";
+    const green = dark ? "#86efac" : "#16834a";
+    const red = dark ? "#fda4af" : "#c73646";
+    const accent = css.getPropertyValue("--accent").trim() || "#3475ae";
+    const left = 60, right = w-10, top = 14, bottom = height-29;
+    const a = ps[0].time, b = ps[ps.length-1].time;
+    let low = Math.min(0,...ps.map(p => p.pct)), high = Math.max(0,...ps.map(p => p.pct));
+    const padding = Math.max((high-low)*.08,.015);
+    low -= padding; high += padding;
+    if (high-low < .1) { low = Math.min(low,-.05); high = Math.max(high,.05); }
+    const x = t => b === a ? (left+right)/2 : left + (t-a)/(b-a)*(right-left);
+    const y = v => bottom - (v-low)/(high-low)*(bottom-top);
+    geometry = {left,right,a,b};
+    c.font = "11px system-ui, sans-serif";
+    c.textAlign = "right";
+    c.textBaseline = "middle";
+    c.fillStyle = fg;
+    function grid(v, zero=false) {
+      c.beginPath(); c.moveTo(left,y(v)); c.lineTo(right,y(v));
+      c.strokeStyle = fg; c.globalAlpha = zero ? .6 : .12;
+      c.setLineDash(zero ? [5,4] : []); c.lineWidth = 1; c.stroke();
+      c.setLineDash([]); c.globalAlpha = 1;
+      c.fillText(zero ? "0%" : percent(v),left-6,y(v));
+    }
+    // Reserve room for the zero label and avoid overlapping axis labels.
+    const ticks = [low+(high-low)*.13, (low+high)/2, high-(high-low)*.13];
+    for (const v of ticks) if (Math.abs(y(v)-y(0))>18) grid(v);
+    grid(0,true);
+    c.textBaseline = "top";
+    const format = select.value === "daily" ? shortDay
+      : recentDay.format(a) === recentDay.format(b) ? shortTime : recentDay;
+    if (a === b) {
+      c.textAlign = "center"; c.fillText(format.format(a), x(a), bottom+8);
+    } else {
+      c.textAlign="left"; c.fillText(format.format(a),left,bottom+8);
+      c.textAlign="right"; c.fillText(format.format(b),right,bottom+8);
+      if (right-left > 230) {
+        const mid=(a+b)/2;
+        const label=format.format(mid);
+        if(label!==format.format(a) && label!==format.format(b)) {
+          c.textAlign="center"; c.fillText(label,x(mid),bottom+8);
+        }
+      }
+    }
+    c.lineWidth = 2.2;
+    c.lineJoin="round"; c.lineCap="round";
+    function line(p,q,color) {
+      c.strokeStyle=color; c.beginPath();
+      c.moveTo(x(p.time),y(p.pct)); c.lineTo(x(q.time),y(q.pct)); c.stroke();
+    }
+    for (let i=1;i<ps.length;i++) {
+      const p=ps[i-1],q=ps[i];
+      if ((p.pct<0 && q.pct>0)||(p.pct>0 && q.pct<0)) {
+        const mid={time:p.time+(q.time-p.time)*(-p.pct)/(q.pct-p.pct),pct:0};
+        line(p,mid,p.pct<0?red:green); line(mid,q,q.pct<0?red:green);
+      } else line(p,q,(p.pct<0 || q.pct<0)?red:green);
+    }
+    const p = ps[index];
+    if (p) {
+      c.globalAlpha=.5; c.strokeStyle=accent; c.lineWidth=1; c.setLineDash([3,3]);
+      c.beginPath(); c.moveTo(x(p.time),top); c.lineTo(x(p.time),bottom); c.stroke();
+      c.globalAlpha=1; c.setLineDash([]);
+      c.beginPath(); c.arc(x(p.time),y(p.pct),4.5,0,Math.PI*2);
+      c.fillStyle=p.pct<0?red:green; c.fill();
+    }
+  }
+  function reset() {
+    const ps=points();
+    index=Math.max(0,ps.length-1);
+    range.max=String(index); range.value=String(index); range.disabled=ps.length<=1;
+    canvas.hidden=!ps.length; empty.hidden=Boolean(ps.length); explore.hidden=ps.length<=1;
+    note.textContent = ps.length ? ps.length + (select.value==="daily" ? " giornate registrate · ultimo valore registrato per giorno." : " rilevazioni recenti archiviate · orari italiani.") : "";
+    refreshSelection(); draw();
+  }
+  select.querySelector('[value="recent"]').disabled=!series.recent.length;
+  select.querySelector('[value="daily"]').disabled=!series.daily.length;
+  select.disabled=!series.daily.length&&!series.recent.length;
+  select.addEventListener("change",reset);
+  range.addEventListener("input",()=>{index=Number(range.value);refreshSelection();draw();});
+  canvas.addEventListener("click", e=>{
+    if(!geometry || !points().length) return;
+    const g=geometry, rect=canvas.getBoundingClientRect();
+    const target=g.a+(g.b-g.a)*Math.max(0,Math.min(1,(e.clientX-rect.left-g.left)/(g.right-g.left)));
+    const ps=points();
+    index=ps.reduce((best,p,i)=>Math.abs(p.time-target)<Math.abs(ps[best].time-target)?i:best,0);
+    range.value=String(index);refreshSelection();draw();
+  });
+  section.redraw53=draw;
+  reset();
+  return section;
+}
+window.addEventListener("resize", () => {
+  for (const chart of document.querySelectorAll(".strategy53[open] .portfolioChart53"))
+    chart.redraw53();
+});
+const style53=document.createElement("style");
+style53.textContent=`
+.portfolioChart53{border:1px solid color-mix(in srgb,var(--fg) 14%,transparent);border-radius:14px;padding:12px;margin:12px 0}
+.portfolioChart53 h4{margin:0 0 12px;font-size:1.04em}
+.chartHead53{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.chartHead53 strong{display:block;font-size:1.65em;font-variant-numeric:tabular-nums}
+.chartDate53{display:block;font-size:.81em}
+.chartPeriod53{font-size:.77em;display:flex;flex-direction:column;gap:4px}
+.chartPeriod53 select{max-width:100%;padding:6px;min-height:44px}
+.chartCanvas53{width:100%;height:220px;display:block;margin:10px 0 0;cursor:crosshair}
+.chartCanvas53[hidden],.chartExplore53[hidden],.chartEmpty53[hidden]{display:none}
+.chartExplore53{display:flex;flex-direction:column;font-size:.78em;gap:2px;margin:2px 0 8px}
+.chartExplore53 input{width:100%;margin:0;min-height:36px;accent-color:var(--accent)}
+.chartNote53{display:block;margin:8px 0 3px}
+`;
+document.head.append(style53);

@@ -39,3 +39,13 @@ La curva drawdown è il campione recente dei portafogli, non l'intera storia.
 Campioni di segnalazioni ripetute e sovrapposte non sono indipendenti.
 I risultati non sono prova di vantaggio futuro. Verifica Yahoo reale e Android
 fisico dopo approvazione, con dati osservati nelle sedute successive.
+
+
+## 5.3
+
+Il grafico usa i valori patrimoniali registrati (non il netto ipotetico
+di liquidazione), con ultimo valore daily in UTC e dettaglio recente
+fino a 3000 rilevazioni archiviate; orari del dettaglio in Italia.
+Non ricostruisce giornate mancanti; le linee collegano punti registrati,
+non rappresentano i valori non osservati. Il portafoglio manuale non
+ha la stessa serie persistente e non riceve questo grafico.
