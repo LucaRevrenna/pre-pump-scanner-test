@@ -1467,8 +1467,10 @@ function plot54(rows, currency) {
 }
 function renderMissed54(page, main) {
   if (page !== "history") return;
-  const article=[...main.querySelectorAll("article")].find(a=>a.querySelector("h2")?.textContent==="Opportunità mancate");
+  const article=[...main.querySelectorAll("article")].find(a=>["Opportunità mancate","Analisi opportunità"].includes(a.querySelector("h2")?.textContent));
   if(!article) return;
+  const outer=article.parentElement;
+  if(outer?.tagName==="DETAILS") outer.querySelector(":scope > summary").textContent="Opportunità mancate";
   const state=data.monitor?.missed54;
   const section=document.createElement("section");
   section.id="missedDaily54";
