@@ -59,3 +59,16 @@ interattiva, priorità allo storico daily, esclusione dei campioni invalidi,
 deduplicazione, integrità del book e assenza di overflow orizzontale.
 Fixture sintetiche isolate; nessuna interrogazione aggiuntiva a Yahoo.
 Resta da verificare la PWA sul dispositivo Android fisico prima dell'uso.
+
+## 5.4 · Audit delle opportunità giornaliere
+
+`python -m unittest -v test_missed54`: prove isolate su fixture sintetiche,
+senza richieste esterne; verifica raccolta prima del rialzo, chiusura ridotta,
+split, lacune, Giorno Zero, categorie basate su orari effettivi, assenza di
+look-ahead, coda e deduplicazione, lettura archivio compressa e non mutazione.
+`python -m py_compile broad.py missed54.py schedule42.py browser_check.py`,
+`node --check docs/app5.js` e `node --check docs/sw.js`.
+Browser_check verifica UI, grafico, ricerca, filtro categorie, export e
+larghezza desktop/mobile, con fixture. CI isolata richiesta prima del merge.
+Quota Yahoo, tempo reale di raccolta, copertura e crescita da verificare
+nelle scansioni successive; nessun invio o deploy durante il collaudo.

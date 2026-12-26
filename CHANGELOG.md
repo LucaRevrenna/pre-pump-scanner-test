@@ -66,3 +66,17 @@ selezione interattiva di data, percentuale e valore in euro. Nessuna stima
 sostituisce dati mancanti. Valore patrimoniale rilevato, non netto di una
 liquidazione ipotetica. Interfaccia e cache PWA 530; motore 5.0.1, confronto
 SWDA 5.2, dati, strategie, Giorno Zero e automazioni invariati.
+
+## 5.4 · Audit dei rialzi giornalieri – 26 dicembre 2026
+
+Raccoglie rialzi di chiusura ≥15% nelle ultime 5 sedute disponibili durante
+la normale scansione a blocchi, indipendentemente dal filtro candidati.
+Riutilizza i dati OHLCV; verifica identità, calendario, barra conclusa al
+momento dell'acquisizione, seduta precedente e split/movimenti sospetti.
+L'audit indipendente dopo la scansione conserva i casi verificati e la coda
+dei non verificati, collega i registri effettivi e l'archivio broad e mostra
+prezzo/volume dei 30 giorni precedenti, indicatori e score tecnico grezzo
+delle 5 sedute precedenti. Distingue ricostruzioni e segnali/analisi originali.
+Storico, filtri di ricerca e export completo; cache 540. Le opportunità
+≥50% in 20 sedute restano immutate. Nessun segnale, posizione, cambio soglia,
+notifica o promozione algoritmo generati dall'audit.

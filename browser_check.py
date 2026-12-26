@@ -66,6 +66,24 @@ def run():
                       horizons={"5":dict(n=1,median_excess_pp=14.3)}),
             portfolios={}
         )
+        baseline["monitor"]["missed54"] = {
+            "updated": now.isoformat(),
+            "summary": {"verified": 1, "categories": {"solo_generale":1}, "pending":0,
+                        "reconstructed_broad_filters":{"Volumi relativi sotto 1,5":1}},
+            "coverage": {"0":{"audit_enabled":True}},
+            "cases":{"TEST54|2026-12-24":{
+                "symbol":"TEST54","name":"Caso prova","date":"2026-12-24",
+                "observed_at":now.isoformat(),"currency":"USD","return_pct":26.45,
+                "event_rvol":2.85,"category":"solo_generale",
+                "prior_broad":{"at":"2026-12-24T08:14:00+00:00","covered":True},
+                "preceding":[{"date":"2026-12-22","close":.41},
+                             {"date":"2026-12-23","close":.43}],
+                "prior_features":[{"date":"2026-12-23","rvol":.65,"change":3.96,
+                                   "rsi":40,"technical_raw":42,"price":.43}],
+                "reconstructed_broad_reasons":["Volumi relativi sotto 1,5"],
+                "reconstructed_deep_reasons":["Volumi relativi sotto 3"]
+            }}
+        }
         (root_site / "data.json").write_text(json.dumps(baseline))
         (root_site / "weekly-report.json").write_text(
             json.dumps(dict(report="test", experiment=baseline["experiment"]))
@@ -134,7 +152,7 @@ def run():
                                 "navigator.serviceWorker.ready.then(r=>{r.update()})"
                             )
                         page.wait_for_selector(".health5")
-                        assert "5.3" in page.locator("h1").inner_text()
+                        assert "5.4" in page.locator("h1").inner_text()
                         assert "5.0.1" in page.locator(".health5").text_content()
                         assert (
                             page.evaluate(
@@ -195,9 +213,10 @@ def run():
                         and "manual" in payload["books"]
                     )
                     assert "Giorno Zero" in page.locator(".health5").text_content()
-                    assert payload["interfaceVersion"] == "5.3"
+                    assert payload["interfaceVersion"] == "5.4"
                     assert payload["version"] == "5.0.1"
                     assert payload["benchmark52"] == baseline["benchmark52"]
+                    assert payload["missedDaily54"] == baseline["monitor"]["missed54"]
                     assert page.evaluate("localStorage.getItem('manual42')") == "legacy"
                     assert payload["experiment"] == baseline["experiment"]
                     assert payload["data"] == baseline
@@ -238,6 +257,24 @@ def run():
                     assert page.evaluate("page") == "history"
                     assert "100.0%" in page.locator("#benchmarkHistory52").inner_text() or "100,0%" in page.locator("#benchmarkHistory52").inner_text()
                     assert "14.30" in page.locator(".benchSignal52").first.inner_text() or "14,30" in page.locator(".benchSignal52").first.inner_text()
+                    audit = page.locator("#missedDaily54")
+                    audit.locator("xpath=../..").locator(":scope > summary").click()
+                    assert audit.is_visible()
+                    audit.locator(".auditCase54 > summary").click()
+                    assert "26,45%" in audit.inner_text()
+                    assert "Solo scansione generale documentata" in audit.inner_text()
+                    assert audit.locator(".auditPlot54").is_visible()
+                    audit.get_by_text("Analisi tecnica prima del rialzo",exact=True).click()
+                    assert "Volumi relativi sotto 1,5" in audit.inner_text()
+                    audit.get_by_label("Cerca opportunità").fill("INESISTENTE")
+                    assert not audit.locator(".auditCase54").count()
+                    audit.get_by_label("Cerca opportunità").fill("TEST54")
+                    assert audit.locator(".auditCase54").count() == 1
+                    audit.get_by_label("Filtro opportunità").select_option("intercettata_prima")
+                    assert not audit.locator(".auditCase54").count()
+                    audit.get_by_label("Filtro opportunità").select_option("missed")
+                    assert audit.locator(".auditCase54").count() == 1
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                     page.evaluate("show('paper')")
                     assert page.locator("#benchmarkPaper52").count() == 1
                     # A–K charts use only recorded marks and preserve the original books.
