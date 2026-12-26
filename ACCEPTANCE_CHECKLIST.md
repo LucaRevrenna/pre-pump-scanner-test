@@ -543,3 +543,13 @@ P · Rilascio sospeso. PR per sola revisione, nessun merge.
   stato senza dati, interazione desktop/mobile.
 - V (scope): nessun nuovo dato persistito e nessuna modifica alle strategie,
   Giorno Zero, archivi o motore. Confronto SWDA invariato.
+
+## Addendum 5.4 – Audit giornaliero
+
+- V (fixture): raccolta indipendente dal filtro operativo, soglia 15%,
+  sedute concluse, esclusione rettifiche sospette e dati senza continuità,
+  analisi as-of e separazione delle evidenze originali, coda e deduplica.
+- O (CI/mobile e ciclo reale): interfaccia ricerca/filtri/export, copertura dei
+  blocchi, accodamento al normale monitor, durata, aggiornamento dati.
+- O (studio successivo): controllo non-rialzi comparabile, validazione
+  prospettica e nessuna promozione automatica del modello.

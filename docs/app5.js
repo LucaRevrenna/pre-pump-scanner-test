@@ -553,6 +553,7 @@ function show(p) {
             version: "5.0.1",
             interfaceVersion: UI_VERSION,
             benchmark52: data.benchmark52 ?? null,
+            missedDaily54: data.monitor?.missed54 ?? null,
             configuration: data.algorithm_config || data.paper?.config,
             thresholds: data.thresholds || {
               min_score: 60,
@@ -658,6 +659,7 @@ function show(p) {
       d.append(a);
     }
   }
+  renderMissed54(p, m);
   simplifyPage51(p, m);
   renderBenchmark52(p, m);
 }
@@ -766,8 +768,8 @@ function restoreManual5(raw) {
 }
 
 
-// Interface 5.3, portfolio charts and benchmark research. Signal algorithm and export schema stay 5.0.1.
-const UI_VERSION = "5.3";
+// Interface 5.4, daily opportunity audit, portfolio charts and benchmark research. Signal algorithm and export schema stay 5.0.1.
+const UI_VERSION = "5.4";
 const positive51 = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
 const probabilityValue51 = (x) =>
   typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 100;
@@ -1437,3 +1439,133 @@ style53.textContent=`
 .chartNote53{display:block;margin:8px 0 3px}
 `;
 document.head.append(style53);
+
+
+const categories54 = {
+  intercettata_prima: "Segnalata nei 30 giorni precedenti",
+  segnalata_in_seduta: "Segnalata durante la seduta",
+  analizzata_senza_segnale: "Analizzata prima, senza segnalazione",
+  solo_generale: "Solo scansione generale documentata",
+  copertura_non_dimostrata: "Copertura precedente non dimostrata"
+};
+const n54 = (v, suffix = "") => typeof v === "number" && Number.isFinite(v)
+  ? v.toLocaleString("it-IT", {maximumFractionDigits:2})+suffix : "n/d";
+function plot54(rows, currency) {
+  const values = rows.filter(r=>Number.isFinite(r.close)&&r.close>0);
+  if(values.length < 2) return "<small>Grafico precedente non disponibile.</small>";
+  const min = Math.min(...values.map(r=>r.close)), max = Math.max(...values.map(r=>r.close));
+  const x = i=>12+i*296/(values.length-1);
+  const y = v=>max===min?42:70-56*(v-min)/(max-min);
+  const points = values.map((r,i)=>x(i).toFixed(2)+","+y(r.close).toFixed(2)).join(" ");
+  const pct=(values.at(-1).close/values[0].close-1)*100;
+  return `<small>Prezzo nei 30 giorni prima del rialzo · ${esc(currency||"valuta locale")} · <strong>${pct>0?"+":""}${esc(n54(pct,"%"))}</strong></small>
+    <svg class="auditPlot54" viewBox="0 0 320 88" role="img" aria-label="Andamento del prezzo precedente al rialzo">
+    <path d="M12 70H308" stroke="currentColor" opacity=".22" fill="none"/>
+    <polyline points="${points}" fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
+    <text x="12" y="85" font-size="10">${esc(values[0].date)}</text>
+    <text x="308" text-anchor="end" y="85" font-size="10">${esc(values.at(-1).date)}</text></svg>`;
+}
+function renderMissed54(page, main) {
+  if (page !== "history") return;
+  const article=[...main.querySelectorAll("article")].find(a=>["Opportunità mancate","Analisi opportunità"].includes(a.querySelector("h2")?.textContent));
+  if(!article) return;
+  const outer=article.parentElement;
+  if(outer?.tagName==="DETAILS") outer.querySelector(":scope > summary").textContent="Opportunità mancate";
+  const state=data.monitor?.missed54;
+  const section=document.createElement("section");
+  section.id="missedDaily54";
+  section.innerHTML="<h3>Rialzi giornalieri dal +15%</h3>";
+  article.querySelector("h2").after(section);
+  if(!state) {
+    section.insertAdjacentHTML("beforeend","<p>In attesa delle prime verifiche automatiche. I casi precedenti di +50% in 20 sedute restano nello storico.</p>");
+    return;
+  }
+  const rows=Object.values(state.cases||{}).sort((a,b)=>b.date.localeCompare(a.date)||b.return_pct-a.return_pct);
+  const totals=state.summary||{};
+  const cats=totals.categories||{};
+  const coverage=Object.values(state.coverage||{});
+  const summary=document.createElement("div");
+  summary.innerHTML=`<div class="auditCounts54"><div><strong>${rows.length}</strong><small>Rialzi verificati</small></div>
+    <div><strong>${cats.intercettata_prima||0}</strong><small>Segnalati prima</small></div>
+    <div><strong>${totals.pending||0}</strong><small>Da verificare</small></div></div>
+    <small>Copertura audit: ${coverage.filter(c=>c.audit_enabled).length} blocchi su 4 · ultimo controllo ${esc(shortDate5(state.updated))}. Non è un elenco completo di tutto il mercato.</small>`;
+  section.append(summary);
+  const controls=document.createElement("div");
+  controls.className="auditControls54";
+  controls.innerHTML='<label>Mostra <select aria-label="Filtro opportunità"><option value="all">Tutti</option><option value="missed">Non segnalati prima</option><option value="intercettata_prima">Segnalati prima</option></select></label><label>Cerca <input type="search" placeholder="Nome o ticker" aria-label="Cerca opportunità"></label>';
+  section.append(controls);
+  const list=document.createElement("div"), more=document.createElement("button");
+  more.type="button"; more.textContent="Mostra altri casi"; section.append(list,more);
+  const select=controls.querySelector("select"), search=controls.querySelector("input");
+  let limit=20;
+  const render=()=>{
+    const query=search.value.trim().toLowerCase();
+    const filtered=rows.filter(r=>(select.value==="all"||
+      (select.value==="missed"?r.category!=="intercettata_prima":r.category===select.value))&&
+      (!query||String(r.symbol+" "+r.name).toLowerCase().includes(query)));
+    list.replaceChildren();
+    for(const r of filtered.slice(0,limit)){
+      const d=document.createElement("details"); d.className="auditCase54";
+      const before=(r.prior_features||[]).at(-1);
+      const original=r.original, broad=r.prior_broad;
+      const title=categories54[r.category]||"Non valutabile";
+      const broadText=broad?("Scansione generale documentata: "+shortDate5(broad.at)+(broad.candidate?" · presente tra i candidati":" · non presente tra i candidati")):"Nessuna prova conservata di scansione generale prima della seduta.";
+      const knownReasons=Array.isArray(original?.reasons)?original.reasons:[];
+      // HTML comes only from escaped provider values and fixed labels.
+      d.innerHTML=`<summary><span>${esc(r.symbol)} · ${esc(r.name||r.symbol)} <small>${esc(r.date)}</small></span><strong class="pos51">+${esc(n54(r.return_pct,"%"))}</strong></summary>
+        <div class="auditBody54"><p><strong>${esc(title)}</strong></p><p>${esc(broadText)}</p>
+        <p>Volume del rialzo: ${esc(n54(r.event_rvol,"×"))} rispetto alla media delle 20 sedute precedenti.</p>
+        ${plot54(r.preceding||[],r.currency)}
+        ${r.signal?`<p>Segnalazione effettiva: ${esc(shortDate5(r.signal.at))} · score ${esc(n54(r.signal.score))}.</p>`:""}
+        ${original?`<p>Ultima analisi effettiva prima della seduta: ${esc(shortDate5(original.at))} · score ${esc(n54(original.score))}. ${knownReasons.length?esc(knownReasons.join(" · ")):"Motivo specifico non registrato."}</p>`:"<p>Nessuna analisi approfondita precedente documentata nel registro disponibile.</p>"}
+        <details><summary>Analisi tecnica prima del rialzo</summary>
+          ${before?`<p>Ultima seduta precedente: ${esc(before.date)} · RVOL ${esc(n54(before.rvol,"×"))} · variazione ${esc(n54(before.change,"%"))} · RSI ${esc(n54(before.rsi))} · punteggio tecnico grezzo ${esc(n54(before.technical_raw))}/100.</p>
+          <p>Filtri generali non superati (ricostruiti): ${esc((r.reconstructed_broad_reasons||[]).join("; ")||"nessuno tra quelli verificabili")}.</p>
+          <p>Filtri tecnici approfonditi non superati (ricostruiti): ${esc((r.reconstructed_deep_reasons||[]).join("; ")||"nessuno tra quelli verificabili")}.</p>
+          <table class="auditTable54"><thead><tr><th>Seduta</th><th>Volumi rel.</th><th>Prezzo</th><th>Variazione</th><th>Score tecn.</th></tr></thead><tbody>${(r.prior_features||[]).map(x=>`<tr><td>${esc(x.date.slice(5))}</td><td>${esc(n54(x.rvol,"×"))}</td><td>${esc(n54(x.price))}</td><td>${esc(n54(x.change,"%"))}</td><td>${esc(n54(x.technical_raw))}</td></tr>`).join("")}</tbody></table>`:"<p>Dati precedenti insufficienti o non continui.</p>"}
+          <small>Ricostruzione tecnica sui prezzi precedenti, non punteggio originario completo. Notizie, liquidità in EUR e altri filtri non ricostruiti. Non dimostra che il rialzo fosse prevedibile.</small>
+        </details><small>Rialzo osservato su seduta conclusa; acquisito ${esc(shortDate5(r.observed_at))}.</small></div>`;
+      list.append(d);
+    }
+    if(!filtered.length) list.textContent="Nessun caso verificato per questa selezione.";
+    more.hidden=filtered.length<=limit;
+  };
+  select.addEventListener("change",()=>{limit=20;render()});
+  search.addEventListener("input",()=>{limit=20;render()});
+  more.addEventListener("click",()=>{limit+=20;render()});
+  render();
+  const stats=document.createElement("details");
+  stats.innerHTML="<summary>Statistiche e limiti della raccolta</summary>";
+  for(const [key,value] of Object.entries(cats)){
+    const p=document.createElement("p");p.textContent=(categories54[key]||key)+": "+value;stats.append(p);
+  }
+  const why=totals.reconstructed_broad_filters||{};
+  for(const [reason,count] of Object.entries(why)){
+    const p=document.createElement("p");p.textContent=reason+": "+count+" casi (ricostruzione, non causa dimostrata)";stats.append(p);
+  }
+  for(const [reason,count] of Object.entries(totals.not_verified||{})){
+    const p=document.createElement("p");p.textContent="Non verificati · "+reason+": "+count;stats.append(p);
+  }
+  const auditErrors=coverage.reduce((n,c)=>n+(c.audit_errors||0),0);
+  if(auditErrors){const p=document.createElement("p");p.textContent="Errori raccolta audit: "+auditErrors;stats.append(p);}
+  const note=document.createElement("small");
+  note.textContent="Campione descrittivo di rialzi osservati, senza confronto completo con titoli non saliti. Non è un test predittivo e non modifica i segnali.";
+  stats.append(note);section.append(stats);
+  exportButtons5(section,"audit opportunità giornaliere",state);
+}
+const style54=document.createElement("style");
+style54.textContent=`
+#missedDaily54{margin-bottom:20px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--fg) 20%,transparent)}
+.auditCounts54{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}
+.auditCounts54>div{background:color-mix(in srgb,var(--fg) 6%,var(--card));border-radius:8px;padding:8px 4px;text-align:center}
+.auditCounts54 strong{display:block;font-size:1.45em}.auditCounts54 small{font-size:.77em}
+.auditControls54{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.auditControls54 label{flex:1;min-width:110px;font-size:.8em}.auditControls54 select,.auditControls54 input{display:block;width:100%;margin:4px 0}
+.auditCase54{border-top:1px solid color-mix(in srgb,var(--fg) 15%,transparent)}
+.auditCase54>summary{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.auditCase54>summary span{min-width:0}.auditCase54>summary small{display:block}.auditCase54>summary>strong{flex-shrink:0}
+.auditBody54{padding:0 6px 12px}.auditPlot54{display:block;width:100%;height:auto;max-height:160px;margin:6px 0}
+.auditTable54{font-size:.76em;table-layout:fixed}.auditTable54 td,.auditTable54 th{padding:5px 2px;text-align:right}.auditTable54 td:first-child,.auditTable54 th:first-child{text-align:left}
+#missedDaily54 button[hidden]{display:none}
+`;
+document.head.append(style54);

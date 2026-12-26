@@ -6,6 +6,7 @@ import hashlib, market
 from engine import features, DEFAULT
 from quality421 import checked, surge
 from identity import identify
+from missed54 import collect, brief_meta
 
 
 def partition(symbol, total):
@@ -38,11 +39,19 @@ def main():
     count = 0
     covered = []
     surges = []
+    daily_jumps54 = []
+    audit_errors54 = 0
     # Rotating daily shards to avoid a single huge download.
     shard = int(os.getenv("SHARD", "0"))
     total = int(os.getenv("SHARDS", "4"))
     symbols = sorted(s for s in set(symbols) if partition(s, total) == shard)
     from storage import archive
+
+    # Last completed scan of this shard: contemporaneous broad evidence only.
+    old_parts = json.loads(p.read_text()).get("parts", {}) if p.exists() else {}
+    previous = old_parts.get(str(shard), {})
+    previous_covered = set(previous.get("covered_symbols", []))
+    previous_ranked = {r["symbol"]: r for r in previous.get("rows", [])}
 
     checkpoint = Path("archive/v5/broad_progress.json")
     fingerprint = hashlib.sha256(
@@ -51,6 +60,7 @@ def main():
                 symbols,
                 data.get("experiment", {}).get("id"),
                 data.get("experiment", {}).get("started"),
+                "daily-audit-54",
             ]
         ).encode()
     ).hexdigest()
@@ -69,10 +79,13 @@ def main():
                 progress[k] for k in ("rows", "errors", "covered", "surges")
             ]
             count = len(covered)
+            daily_jumps54 = progress.get("daily_jumps54", [])
+            audit_errors54 = progress.get("audit_errors54", 0)
     for i in range(start, len(symbols), 60):
         batch = symbols[i : i + 60]
         try:
             before = count
+            observed = datetime.datetime.now(datetime.timezone.utc).isoformat()
             d = market.batch_history(batch)
             for s in batch:
                 try:
@@ -97,6 +110,19 @@ def main():
                     a = f.iloc[-1]
                     count += 1
                     covered.append(s)
+                    # No new network calls, no changes to the operational gate.
+                    probes54 = []
+                    try:
+                        prev = ({"at": previous.get("updated"), "covered": True,
+                                 "candidate": previous_ranked.get(s)}
+                                if s in previous_covered else None)
+                        probes54 = collect(
+                            s, bars, bad, f, observed,
+                            data.get("experiment", {}).get("started"), prev
+                        )
+                        daily_jumps54.extend(probes54)
+                    except Exception:
+                        audit_errors54 += 1
                     if len(bars) < 22:
                         continue
                     if not (
@@ -105,6 +131,8 @@ def main():
                     ):
                         continue
                     meta = identify(s)
+                    for probe in probes54:
+                        probe["meta"] = brief_meta(meta)
                     bars = market.complete(bars, meta["exchange_code"])
                     liquid = market.turnover(bars, meta["currency"])
                     candidate = surge(bars, liquid)
@@ -147,6 +175,8 @@ def main():
                     errors=errors,
                     covered=covered,
                     surges=surges,
+                    daily_jumps54=daily_jumps54,
+                    audit_errors54=audit_errors54,
                 ),
                 allow_nan=False,
             ).encode(),
@@ -161,6 +191,8 @@ def main():
     part = {
         "rows": rows,
         "surges": surges,
+        "daily_jumps54": daily_jumps54,
+        "audit_errors54": audit_errors54,
         "count": count,
         "covered_symbols": covered,
         "attempted": len(symbols),

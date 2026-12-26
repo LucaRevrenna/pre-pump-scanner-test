@@ -49,3 +49,21 @@ fino a 3000 rilevazioni archiviate; orari del dettaglio in Italia.
 Non ricostruisce giornate mancanti; le linee collegano punti registrati,
 non rappresentano i valori non osservati. Il portafoglio manuale non
 ha la stessa serie persistente e non riceve questo grafico.
+
+## 5.4
+
+L'audit 15% giornaliero è retrospettivo sulle ultime 5 barre dei blocchi
+effettivamente scaricati; non è uno scanner intraday universale né una
+garanzia di copertura. Rileva sedute concluse, non massimi intraday.
+Le verifiche usano metadati gratuiti, calendario e dati OHLCV del provider;
+le identità aggiuntive sono limitate a 8 per ciclo e i retry a 3 per
+osservazione, con coda persistente e job separato (180 s).
+La lettura prove broad è limitata a 250 snapshot dei mesi pertinenti.
+Il 30 giorni precedente è contestuale; se bucato/sospetto non si ricostruisce.
+Lo score tecnico non equivale allo score completo; notizie storiche,
+liquidità EUR e cause dei filtri non sono inventate. Mancanza di evidenza
+non prova mancato monitoraggio; una segnalazione nella seduta non dimostra
+che fosse anteriore all'accelerazione. Il campione dei rialzi non costituisce
+un backtest: confronto non-rialzi e validazione fuori campione sono necessari
+prima di modificare la selezione. Incremento del JSON da controllare.
+Nessuna modifica retroattiva a storico, portafogli o Giorno Zero.
