@@ -769,7 +769,7 @@ function restoreManual5(raw) {
 
 
 // Interface 5.4, daily opportunity audit, portfolio charts and benchmark research. Signal algorithm and export schema stay 5.0.1.
-const UI_VERSION = "5.4";
+const UI_VERSION = "5.4.1";
 const positive51 = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
 const probabilityValue51 = (x) =>
   typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 100;
@@ -1159,6 +1159,11 @@ body:has(.running51) article.health5 { border-left-color: #16a34a; }
 .optimize51 .share43 button { background: var(--accent); color: var(--card); font-weight: 700; }
 .optimize51 > button { width: 100%; margin: 4px 0; }
 .history51 h3 { margin: 7px 0; }
+.historyTitle541 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0 8px; }
+.historyTitle541 h3 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.originalScore541 { flex: 0 0 auto; text-align: center; }
+.originalScore541 small,.originalScore541 strong { display: block; }
+.originalScore541 strong { font-size: 1.15em; font-variant-numeric: tabular-nums; }
 .portfolioTable51 { font-size: .94em; table-layout: fixed; }
 .portfolioTable51 td,.portfolioTable51 th { padding: 8px 4px; }
 .portfolioTable51 td:nth-child(2),.portfolioTable51 td:nth-child(3) { font-variant-numeric: tabular-nums; }
