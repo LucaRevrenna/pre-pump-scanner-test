@@ -80,3 +80,12 @@ delle 5 sedute precedenti. Distingue ricostruzioni e segnali/analisi originali.
 Storico, filtri di ricerca e export completo; cache 540. Le opportunità
 ≥50% in 20 sedute restano immutate. Nessun segnale, posizione, cambio soglia,
 notifica o promozione algoritmo generati dall'audit.
+
+
+## 5.4.1 · Voto originale nello Storico – 27 dicembre 2026
+
+Accanto al nome di ogni azienda nello Storico appare il voto assegnato
+alla segnalazione, da original_analysis.score (score originale della riga
+per i record precedenti senza snapshot); mai da current_analysis. Se il
+voto non è disponibile o non è valido: n/d. Interfaccia e cache 541;
+nessuna modifica del motore, dei dati, delle strategie o del Giorno Zero.

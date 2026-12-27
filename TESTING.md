@@ -72,3 +72,12 @@ Browser_check verifica UI, grafico, ricerca, filtro categorie, export e
 larghezza desktop/mobile, con fixture. CI isolata richiesta prima del merge.
 Quota Yahoo, tempo reale di raccolta, copertura e crescita da verificare
 nelle scansioni successive; nessun invio o deploy durante il collaudo.
+
+
+## 5.4.1 · Voto originale nello Storico
+
+Browser_check.py verifica a 1280 e 390 pixel il voto visibile accanto al
+nome, lo snapshot originale in presenza di un voto attuale diverso, i dati
+mancanti, la compatibilità con record privi di snapshot e l'assenza di
+overflow. Nessun aggiornamento dello storico; fixture sintetiche isolate.
+CI completa richiesta prima del merge; nessun dispositivo Android fisico.

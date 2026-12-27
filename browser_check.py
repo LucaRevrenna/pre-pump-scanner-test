@@ -152,7 +152,7 @@ def run():
                                 "navigator.serviceWorker.ready.then(r=>{r.update()})"
                             )
                         page.wait_for_selector(".health5")
-                        assert "5.4" in page.locator("h1").inner_text()
+                        assert "5.4.1" in page.locator("h1").inner_text()
                         assert "5.0.1" in page.locator(".health5").text_content()
                         assert (
                             page.evaluate(
@@ -213,7 +213,7 @@ def run():
                         and "manual" in payload["books"]
                     )
                     assert "Giorno Zero" in page.locator(".health5").text_content()
-                    assert payload["interfaceVersion"] == "5.4"
+                    assert payload["interfaceVersion"] == "5.4.1"
                     assert payload["version"] == "5.0.1"
                     assert payload["benchmark52"] == baseline["benchmark52"]
                     assert payload["missedDaily54"] == baseline["monitor"]["missed54"]
@@ -255,6 +255,29 @@ def run():
                     ).count()
                     page.locator("nav button").nth(1).click()
                     assert page.evaluate("page") == "history"
+                    badge = page.locator("article.history51 .originalScore541")
+                    assert badge.is_visible()
+                    assert badge.locator("strong").inner_text() == "65/100"
+                    # Legacy rows store the original score on the row; snapshots
+                    # override it. The current score must never be shown.
+                    page.evaluate("""() => {
+                        data.history[0].original_analysis = {score:72};
+                        data.history[0].current_analysis = {...data.history[0], score:99};
+                        show('history');
+                    }""")
+                    assert badge.locator("strong").inner_text() == "72/100"
+                    page.evaluate("""() => {
+                        data.history[0].original_analysis.score = null;
+                        show('history');
+                    }""")
+                    assert badge.locator("strong").inner_text() == "n/d"
+                    page.evaluate("""() => {
+                        delete data.history[0].original_analysis;
+                        delete data.history[0].current_analysis;
+                        show('history');
+                    }""")
+                    assert badge.locator("strong").inner_text() == "65/100"
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                     assert "100.0%" in page.locator("#benchmarkHistory52").inner_text() or "100,0%" in page.locator("#benchmarkHistory52").inner_text()
                     assert "14.30" in page.locator(".benchSignal52").first.inner_text() or "14,30" in page.locator(".benchSignal52").first.inner_text()
                     audit = page.locator("#missedDaily54")
