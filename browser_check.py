@@ -172,7 +172,7 @@ def run():
                                 "navigator.serviceWorker.ready.then(r=>{r.update()})"
                             )
                         page.wait_for_selector(".health5")
-                        assert "5.5" in page.locator("h1").inner_text()
+                        assert "5.6" in page.locator("h1").inner_text()
                         assert "5.0.1" in page.locator(".health5").text_content()
                         assert (
                             page.evaluate(
@@ -233,7 +233,7 @@ def run():
                         and "manual" in payload["books"]
                     )
                     assert "Giorno Zero" in page.locator(".health5").text_content()
-                    assert payload["interfaceVersion"] == "5.5"
+                    assert payload["interfaceVersion"] == "5.6"
                     assert payload["version"] == "5.0.1"
                     assert payload["benchmark52"] == baseline["benchmark52"]
                     assert payload["missedDaily54"] == baseline["monitor"]["missed54"]
