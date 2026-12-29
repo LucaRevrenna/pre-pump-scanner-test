@@ -84,6 +84,17 @@ def run():
                 "reconstructed_deep_reasons":["Volumi relativi sotto 3"]
             }}
         }
+        baseline["monitor"]["top30"] = {
+            "sessions": {"2026-12-24": {"date":"2026-12-24","finished":True,
+                "source":"Fixture", "scope":"USA", "ranking_status":"campione",
+                "summary":{"verified":1,"categories":{"intercettata_prima":1},
+                           "capture_pct":100,"coverage_denominator":1},
+                "rows":[{"rank":1,"symbol":"TOP30TEST","name":"Prova classifica",
+                         "return_pct":22.5,"category":"intercettata_prima","quality":"verificato",
+                         "prior_return_pct":3.5,"max_rvol":2.5,"signal":{"score":72,"at":now.isoformat()},
+                         "days":[{"date":"2026-12-23","close":10,"change":1,"rvol":2.5}]}]},
+                "2026-12-23":{"date":"2026-12-23","rows":[],"finished":False}}
+        }
         baseline["recovery55"] = {
             "updated": now.isoformat(), "blocks":1, "total_blocks":4, "active":1, "completed":0,
             "records":{"REC55":{"symbol":"REC55","name":"Recupero simulato","currency":"EUR",
@@ -161,7 +172,7 @@ def run():
                                 "navigator.serviceWorker.ready.then(r=>{r.update()})"
                             )
                         page.wait_for_selector(".health5")
-                        assert "5.5" in page.locator("h1").inner_text()
+                        assert "5.6" in page.locator("h1").inner_text()
                         assert "5.0.1" in page.locator(".health5").text_content()
                         assert (
                             page.evaluate(
@@ -222,11 +233,12 @@ def run():
                         and "manual" in payload["books"]
                     )
                     assert "Giorno Zero" in page.locator(".health5").text_content()
-                    assert payload["interfaceVersion"] == "5.5"
+                    assert payload["interfaceVersion"] == "5.6"
                     assert payload["version"] == "5.0.1"
                     assert payload["benchmark52"] == baseline["benchmark52"]
                     assert payload["missedDaily54"] == baseline["monitor"]["missed54"]
                     assert payload["recovery55"] == baseline["recovery55"]
+                    assert payload["top30"] == baseline["monitor"]["top30"]
                     radar = page.locator("#recovery55")
                     assert radar.is_visible()
                     radar.locator(".recoveryCard55 > summary").click()
@@ -298,6 +310,16 @@ def run():
                     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                     assert "100.0%" in page.locator("#benchmarkHistory52").inner_text() or "100,0%" in page.locator("#benchmarkHistory52").inner_text()
                     assert "14.30" in page.locator(".benchSignal52").first.inner_text() or "14,30" in page.locator(".benchSignal52").first.inner_text()
+                    top = page.locator("#top30")
+                    assert top.is_visible()
+                    assert "TOP30TEST" in top.inner_text()
+                    top.locator(".auditCase54 > summary").click()
+                    assert "72/100" in top.inner_text()
+                    top.get_by_label("Seduta Top 30").select_option("2026-12-23")
+                    assert "Dati parziali" in top.inner_text()
+                    top.get_by_label("Seduta Top 30").select_option("2026-12-24")
+                    assert "TOP30TEST" in top.inner_text()
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                     audit = page.locator("#missedDaily54")
                     audit.locator("xpath=../..").locator(":scope > summary").click()
                     assert audit.is_visible()
@@ -560,6 +582,7 @@ def run():
 
 if __name__ == "__main__":
     run()
+
 
 
 

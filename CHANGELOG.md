@@ -103,3 +103,10 @@ immutabile e finestra dashboard 45 giorni. Settore e notizie già disponibili
 sono contesto, non condizioni di acquisto. Tre casi in evidenza e storico
 espandibile, export dedicato/completo, cache 550. Nessun segnale, push o
 operazione; algoritmo operativo, storico, Giorno Zero invariati.
+
+
+## 5.6 – Audit Top 30 USA (proposta)
+- Classifica giornaliera indipendente dallo scanner su azioni USA, senza soglia +15%, dopo la chiusura regolare.
+- Confronto con segnali originali e copertura nei cinque giorni precedenti; stato dei dati, ricostruzione OHLCV senza look-ahead, archivi immutabili.
+- Storico, selezione seduta, dettaglio, export per ChatGPT; 60 sedute recenti nell'app, archivi completi separati.
+- Nessun cambiamento a segnali, strategie, portafogli, Giorno Zero o notifiche. Classifica del fornitore, non classifica certificata di ogni borsa.

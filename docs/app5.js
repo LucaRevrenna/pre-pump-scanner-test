@@ -554,6 +554,7 @@ function show(p) {
             interfaceVersion: UI_VERSION,
             benchmark52: data.benchmark52 ?? null,
             missedDaily54: data.monitor?.missed54 ?? null,
+            top30: data.monitor?.top30 ?? null,
             recovery55: data.recovery55 ?? null,
             configuration: data.algorithm_config || data.paper?.config,
             thresholds: data.thresholds || {
@@ -661,6 +662,7 @@ function show(p) {
     }
   }
   renderMissed54(p, m);
+  renderTop30(p, m);
   simplifyPage51(p, m);
   renderBenchmark52(p, m);
   renderRecovery55(p, m);
@@ -771,7 +773,7 @@ function restoreManual5(raw) {
 
 
 // Interface 5.4, daily opportunity audit, portfolio charts and benchmark research. Signal algorithm and export schema stay 5.0.1.
-const UI_VERSION = "5.5";
+const UI_VERSION = "5.6";
 const positive51 = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
 const probabilityValue51 = (x) =>
   typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 100;
@@ -1633,4 +1635,63 @@ function renderRecovery55(page, main) {
   if (state) exportButtons5(section,"recuperi tecnici",state);
   const optimize = main.querySelector("#optimize51");
   if (optimize) optimize.before(section); else main.append(section);
+}
+
+
+// Independent post-close research, rendered separately from operational signals.
+function renderTop30(page, main) {
+  if (page !== "history") return;
+  const state = data.monitor?.top30;
+  const reports = state?.sessions || {};
+  const dates = Object.keys(reports).sort().reverse();
+  const article = document.createElement("article");
+  article.id = "top30";
+  article.innerHTML = "<h2>Top 30 rialzi USA</h2><p>Quanti lo scanner aveva già individuato prima del rialzo?</p>";
+  main.prepend(article);
+  if (!dates.length) {
+    const message = document.createElement("p");
+    message.textContent = state?.status || "In attesa della prima seduta conclusa.";
+    article.append(message);
+    return;
+  }
+  const label = document.createElement("label");
+  label.textContent = "Seduta ";
+  const choose = document.createElement("select");
+  choose.setAttribute("aria-label", "Seduta Top 30");
+  for (const date of dates) {
+    const option = document.createElement("option");
+    option.value = option.textContent = date;
+    choose.append(option);
+  }
+  label.append(choose); article.append(label);
+  const area = document.createElement("div"); article.append(area);
+  const labels = {...categories54, intercettata_prima:"Segnalata nei 5 giorni precedenti",
+    candidato_generale:"Candidata nella scansione generale"};
+  const draw = () => {
+    const r = reports[choose.value], sum = r.summary || {};
+    const count = r.rows?.length || 0;
+    area.innerHTML = `<div class="auditCounts54"><div><strong>${count}/30</strong><small>In classifica</small></div>
+      <div><strong>${sum.categories?.intercettata_prima || 0}</strong><small>Segnalate prima</small></div>
+      <div><strong>${sum.verified || 0}</strong><small>Rialzi verificati</small></div></div>
+      <p><small>${esc(r.source || "")} · ${esc(r.scope || "")} · ${esc(r.ranking_status || "")}.${!r.finished || count < 30 ? " Dati parziali." : ""}</small></p>
+      <p><strong>${esc(n54(sum.capture_pct,"%"))}</strong> intercettate tra i ${sum.coverage_denominator || 0} casi con rialzo verificato e copertura documentata. Non è una probabilità predittiva.</p>`;
+    for (const x of r.rows || []) {
+      const row = document.createElement("details");
+      row.className = "auditCase54";
+      const label = labels[x.category] || "Non valutabile";
+      const score = x.signal?.score ?? x.original?.score;
+      const rs = Array.isArray(x.original?.reasons) ? x.original.reasons : [];
+      row.innerHTML = `<summary><span>${esc(String(x.rank))}. ${esc(x.symbol)} · ${esc(x.name || "")}<small>${esc(label)} · ${esc(x.quality || "")}</small></span><strong class="pos51">+${esc(n54(x.return_pct,"%"))}</strong></summary>
+        <div class="auditBody54"><p><strong>Prima del rialzo:</strong> ${esc(n54(x.prior_return_pct,"%"))} in 5 sedute · volume massimo ${esc(n54(x.max_rvol,"×"))}.</p>
+        <p>Voto originario: ${esc(n54(score))}${score == null ? "" : "/100"}${x.signal ? " · segnalazione "+esc(shortDate5(x.signal.at)) : x.original ? " · analisi "+esc(shortDate5(x.original.at)) : ""}.</p>
+        ${rs.length ? "<p>Motivi registrati: "+esc(rs.join(" · "))+"</p>" : ""}
+        ${x.quality_reason ? "<p>"+esc(x.quality_reason)+"</p>" : ""}
+        ${x.broad_reasons?.length ? "<p>Filtri precedenti (ricostruiti, non causa certa): "+esc(x.broad_reasons.join(" · "))+"</p>" : ""}
+        ${x.days?.length ? `<table class="auditTable54"><thead><tr><th>Seduta</th><th>Prezzo</th><th>Var. %</th><th>Volume rel.</th></tr></thead><tbody>${x.days.map(d=>`<tr><td>${esc(d.date.slice(5))}</td><td>${esc(n54(d.close))}</td><td>${esc(n54(d.change,"%"))}</td><td>${esc(n54(d.rvol,"×"))}</td></tr>`).join("")}</tbody></table>` : "<small>Dati precedenti insufficienti o non verificati.</small>"}
+        <small>Notizie non ricostruite. Nessuna modifica alle segnalazioni originali.</small></div>`;
+      area.append(row);
+    }
+  };
+  choose.addEventListener("change", draw); draw();
+  exportButtons5(article, "audit top 30", state);
 }

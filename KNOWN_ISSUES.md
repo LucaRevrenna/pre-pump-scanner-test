@@ -80,3 +80,7 @@ e rettifiche del prezzo iniziale non generano risultati inventati. Le soglie
 sono ipotesi e non è dimostrato che catturino rialzi come ALOY in futuro.
 Le osservazioni restano negli snapshot broad; la vista recente conserva 45
 giorni. Dopo la promozione occorrono nuove scansioni dei blocchi per popolarla.
+
+
+## 5.6 – Top 30 USA
+Classifica Yahoo screener US Equity, senza soglia di prezzo o capitalizzazione, filtrata per borse USA e nomi strumenti; classificazione preliminare, non garanzia di copertura esaustiva o esclusione di ogni strumento ambiguo. Se provider non raggiungibile, orario incoerente, rettifica sospetta o barra mancante, l'audit non inventa un risultato; non può ricostruire la classifica definitiva di una seduta già superata. Nessun recupero automatico di notizie storiche. Frequenze solo descrittive; studio con controlli e falsi positivi ancora necessario. Attivazione dopo verifica CI e ciclo reale.
