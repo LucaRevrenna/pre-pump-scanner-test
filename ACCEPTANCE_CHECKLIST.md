@@ -553,3 +553,8 @@ P · Rilascio sospeso. PR per sola revisione, nessun merge.
   blocchi, accodamento al normale monitor, durata, aggiornamento dati.
 - O (studio successivo): controllo non-rialzi comparabile, validazione
   prospettica e nessuna promozione automatica del modello.
+
+
+## Addendum 5.6 – Audit Top 30 USA
+- V (fixture): classifica senza soglia +15%, esclusioni, orari e score originali, finestra cinque sedute, volumi antecedenti, denominatore esplicito, dati mancanti.
+- O: conferma classifica e quote live, CI completa e browser mobile; nessuna modifica operativa prima del collaudo.
