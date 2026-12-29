@@ -84,6 +84,15 @@ def run():
                 "reconstructed_deep_reasons":["Volumi relativi sotto 3"]
             }}
         }
+        baseline["recovery55"] = {
+            "updated": now.isoformat(), "blocks":1, "total_blocks":4, "active":1, "completed":0,
+            "records":{"REC55":{"symbol":"REC55","name":"Recupero simulato","currency":"EUR",
+                 "status":"active","stale":False,"sector":"Materiali",
+                 "first":{"observed_at":now.isoformat(),"date":now.date().isoformat(),
+                          "price":10,"drawdown_pct":-30,"rebound_pct":8,"change_pct":8,"rvol":2.8},
+                 "latest":{"date":now.date().isoformat(),"price":11,"sessions":2,"return_pct":10},
+                 "horizons":{}}}
+        }
         (root_site / "data.json").write_text(json.dumps(baseline))
         (root_site / "weekly-report.json").write_text(
             json.dumps(dict(report="test", experiment=baseline["experiment"]))
@@ -152,7 +161,7 @@ def run():
                                 "navigator.serviceWorker.ready.then(r=>{r.update()})"
                             )
                         page.wait_for_selector(".health5")
-                        assert "5.4.1" in page.locator("h1").inner_text()
+                        assert "5.5" in page.locator("h1").inner_text()
                         assert "5.0.1" in page.locator(".health5").text_content()
                         assert (
                             page.evaluate(
@@ -213,10 +222,19 @@ def run():
                         and "manual" in payload["books"]
                     )
                     assert "Giorno Zero" in page.locator(".health5").text_content()
-                    assert payload["interfaceVersion"] == "5.4.1"
+                    assert payload["interfaceVersion"] == "5.5"
                     assert payload["version"] == "5.0.1"
                     assert payload["benchmark52"] == baseline["benchmark52"]
                     assert payload["missedDaily54"] == baseline["monitor"]["missed54"]
+                    assert payload["recovery55"] == baseline["recovery55"]
+                    radar = page.locator("#recovery55")
+                    assert radar.is_visible()
+                    radar.locator(".recoveryCard55 > summary").click()
+                    assert "Recupero simulato" in radar.inner_text()
+                    assert "2,8×" in radar.inner_text()
+                    assert "10%" in radar.inner_text()
+                    assert "Non verificati dal radar tecnico" in radar.inner_text()
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                     assert page.evaluate("localStorage.getItem('manual42')") == "legacy"
                     assert payload["experiment"] == baseline["experiment"]
                     assert payload["data"] == baseline

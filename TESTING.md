@@ -81,3 +81,13 @@ nome, lo snapshot originale in presenza di un voto attuale diverso, i dati
 mancanti, la compatibilità con record privi di snapshot e l'assenza di
 overflow. Nessun aggiornamento dello storico; fixture sintetiche isolate.
 CI completa richiesta prima del merge; nessun dispositivo Android fisico.
+
+
+## 5.5 · Radar recuperi tecnici
+
+`python -m unittest -v test_recovery55`: fixture OHLCV sintetiche,
+filtri, split, identità, prime osservazioni non retrodatate, maturazione
+5/10 sedute, prezzo revisionato, dati mancanti, record immutati, staleness.
+Browser_check prova radar e export desktop/mobile. Compilazione Python e
+Node syntax check; CI isolata richiesta prima del merge. Nessun dato live,
+notifica o deploy durante il collaudo.
