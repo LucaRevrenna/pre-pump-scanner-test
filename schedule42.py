@@ -154,7 +154,7 @@ def main():
         jobs.insert(jobs.index("portfolio") + 1, "benchmark52")
     # Separate research job after operational jobs; no orders or notifications.
     if "monitor" in jobs:
-        jobs.append("missed54")
+        jobs.extend(["missed54", "top30"])
     entries = record()
     env = {
         **os.environ,
@@ -188,7 +188,7 @@ def main():
                 ]
                 + (["verify"] if job == "postmarket_verify" else []),
                 env=env,
-                timeout=2700 if job == "broad" else 180 if job in ("benchmark52", "missed54") else 1200,
+                timeout=2700 if job == "broad" else 240 if job == "top30" else 180 if job in ("benchmark52", "missed54") else 1200,
             )
         except subprocess.TimeoutExpired:
             result = subprocess.CompletedProcess(job, 124)
@@ -250,4 +250,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
