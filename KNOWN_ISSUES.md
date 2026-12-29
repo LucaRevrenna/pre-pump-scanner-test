@@ -67,3 +67,16 @@ che fosse anteriore all'accelerazione. Il campione dei rialzi non costituisce
 un backtest: confronto non-rialzi e validazione fuori campione sono necessari
 prima di modificare la selezione. Incremento del JSON da controllare.
 Nessuna modifica retroattiva a storico, portafogli o Giorno Zero.
+
+
+## 5.5
+
+Il radar è prospettico sui blocchi broad scaricati e sulle identità/cambi
+già recuperati dalla scansione ordinaria. Non garantisce copertura completa,
+non fa ulteriori richieste news o fondamentali e non modifica i filtri
+ordinari. La data di chiusura è distinta dall'istante di osservazione;
+rendimenti tra chiusure non sono prezzi eseguibili. Dati mancanti, split
+e rettifiche del prezzo iniziale non generano risultati inventati. Le soglie
+sono ipotesi e non è dimostrato che catturino rialzi come ALOY in futuro.
+Le osservazioni restano negli snapshot broad; la vista recente conserva 45
+giorni. Dopo la promozione occorrono nuove scansioni dei blocchi per popolarla.

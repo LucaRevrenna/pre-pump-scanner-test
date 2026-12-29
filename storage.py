@@ -191,11 +191,12 @@ def publish_tree():
                     ]
                     for e in pool
                 ]
+                parts = read("candidates.json")["parts"]
                 obj["coverage_detail"] = coverage(
-                    obj,
-                    read("candidates.json")["parts"],
-                    read("universe.json")["symbols"],
+                    obj, parts, read("universe.json")["symbols"],
                 )
+                from recovery55 import overview
+                obj["recovery55"] = overview(parts, obj["experiment"]["as_of"])
                 from portfolio import describe_waiting
 
                 paper = obj["paper"]

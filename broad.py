@@ -7,6 +7,8 @@ from engine import features, DEFAULT
 from quality421 import checked, surge
 from identity import identify
 from missed54 import collect, brief_meta
+from recovery55 import prepare, new_watch, advance
+import pandas as pd
 
 
 def partition(symbol, total):
@@ -52,6 +54,8 @@ def main():
     previous = old_parts.get(str(shard), {})
     previous_covered = set(previous.get("covered_symbols", []))
     previous_ranked = {r["symbol"]: r for r in previous.get("rows", [])}
+    recoveries55 = prepare(previous.get("recoveries55", {}),
+                           datetime.datetime.now(datetime.timezone.utc).isoformat())
 
     checkpoint = Path("archive/v5/broad_progress.json")
     fingerprint = hashlib.sha256(
@@ -60,7 +64,7 @@ def main():
                 symbols,
                 data.get("experiment", {}).get("id"),
                 data.get("experiment", {}).get("started"),
-                "daily-audit-54",
+                "daily-audit-54-recovery55",
             ]
         ).encode()
     ).hexdigest()
@@ -81,12 +85,14 @@ def main():
             count = len(covered)
             daily_jumps54 = progress.get("daily_jumps54", [])
             audit_errors54 = progress.get("audit_errors54", 0)
+            recoveries55 = progress.get("recoveries55", recoveries55)
     for i in range(start, len(symbols), 60):
         batch = symbols[i : i + 60]
         try:
             before = count
             observed = datetime.datetime.now(datetime.timezone.utc).isoformat()
             d = market.batch_history(batch)
+            captured = datetime.datetime.now(datetime.timezone.utc).isoformat()
             for s in batch:
                 try:
                     bars, bad = checked(
@@ -123,6 +129,15 @@ def main():
                         daily_jumps54.extend(probes54)
                     except Exception:
                         audit_errors54 += 1
+                    # Follow the separate watch even when ordinary filters fail.
+                    # Never inject these entries into the qualified candidates.
+                    if s in recoveries55 and recoveries55[s]["status"] == "active":
+                        try:
+                            closed = market.complete(bars, recoveries55[s]["exchange_code"],
+                                                     now=pd.Timestamp(observed))
+                            recoveries55[s] = advance(recoveries55[s], closed, bad, captured)
+                        except Exception:
+                            recoveries55[s]["stale"] = True
                     if len(bars) < 22:
                         continue
                     if not (
@@ -139,6 +154,19 @@ def main():
                     if candidate:
                         surges.append({"symbol": s, **candidate, **meta})
                     a = features(bars).iloc[-1]
+                    # Use only data already downloaded/identified by the broad job.
+                    # Independent research failure must not change the ordinary gate.
+                    if s not in recoveries55:
+                        try:
+                            closed = market.complete(bars, meta["exchange_code"],
+                                                     now=pd.Timestamp(observed))
+                            if closed.index[-1] == bars.index[-1]:
+                                probe = new_watch(s, closed, bad, meta, liquid.loc[closed.index[-1]],
+                                                  captured, data.get("experiment", {}).get("started"))
+                                if probe:
+                                    recoveries55[s] = probe
+                        except Exception:
+                            pass
                     if (
                         not bad.loc[bars.index].iloc[-21:].any()
                         and a.rvol >= 1.5
@@ -177,6 +205,7 @@ def main():
                     surges=surges,
                     daily_jumps54=daily_jumps54,
                     audit_errors54=audit_errors54,
+                    recoveries55=recoveries55,
                 ),
                 allow_nan=False,
             ).encode(),
@@ -193,6 +222,7 @@ def main():
         "surges": surges,
         "daily_jumps54": daily_jumps54,
         "audit_errors54": audit_errors54,
+        "recoveries55": recoveries55,
         "count": count,
         "covered_symbols": covered,
         "attempted": len(symbols),

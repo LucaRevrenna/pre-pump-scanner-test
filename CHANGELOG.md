@@ -89,3 +89,17 @@ alla segnalazione, da original_analysis.score (score originale della riga
 per i record precedenti senza snapshot); mai da current_analysis. Se il
 voto non è disponibile o non è valido: n/d. Interfaccia e cache 541;
 nessuna modifica del motore, dei dati, delle strategie o del Giorno Zero.
+
+
+## 5.5 · Recuperi tecnici promettenti
+
+Radar prospettico separato dai segnali qualificati, sui blocchi broad esistenti.
+Ribasso dal picco almeno 20% (40–60 sedute precedenti), minimo recente nelle
+10 sedute precedenti, recupero dal minimo 5–25%, seduta +3–15%, RVOL >=1,5,
+liquidità >=100.000 EUR e strumenti verificati. Le soglie sono sperimentali.
+Conserva prima osservazione, segue 10 sedute concluse anche sotto i filtri
+ordinari e registra rendimenti delle chiusure a 5/10 sedute. Archivio broad
+immutabile e finestra dashboard 45 giorni. Settore e notizie già disponibili
+sono contesto, non condizioni di acquisto. Tre casi in evidenza e storico
+espandibile, export dedicato/completo, cache 550. Nessun segnale, push o
+operazione; algoritmo operativo, storico, Giorno Zero invariati.

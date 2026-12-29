@@ -554,6 +554,7 @@ function show(p) {
             interfaceVersion: UI_VERSION,
             benchmark52: data.benchmark52 ?? null,
             missedDaily54: data.monitor?.missed54 ?? null,
+            recovery55: data.recovery55 ?? null,
             configuration: data.algorithm_config || data.paper?.config,
             thresholds: data.thresholds || {
               min_score: 60,
@@ -662,6 +663,7 @@ function show(p) {
   renderMissed54(p, m);
   simplifyPage51(p, m);
   renderBenchmark52(p, m);
+  renderRecovery55(p, m);
 }
 const style5 = document.createElement("style");
 style5.textContent =
@@ -769,7 +771,7 @@ function restoreManual5(raw) {
 
 
 // Interface 5.4, daily opportunity audit, portfolio charts and benchmark research. Signal algorithm and export schema stay 5.0.1.
-const UI_VERSION = "5.4.1";
+const UI_VERSION = "5.5";
 const positive51 = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
 const probabilityValue51 = (x) =>
   typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 100;
@@ -1574,3 +1576,61 @@ style54.textContent=`
 #missedDaily54 button[hidden]{display:none}
 `;
 document.head.append(style54);
+
+
+// Research-only radar: first observation and subsequent close performance.
+function renderRecovery55(page, main) {
+  if (page !== "scan") return;
+  const section = document.createElement("article");
+  section.id = "recovery55";
+  section.innerHTML = "<h2>Recuperi tecnici promettenti</h2><p>Osservazione sperimentale, separata dalla TOP 3. Nessun acquisto virtuale o avviso automatico.</p>";
+  const state = data.recovery55;
+  const rows = Object.values(state?.records || {});
+  const active = rows.filter(r => r.status === "active" && !r.stale)
+    .sort((a,b) => b.first.rvol-a.first.rvol || b.first.observed_at.localeCompare(a.first.observed_at));
+  const recent = rows.filter(r => r.status !== "active" || r.stale)
+    .sort((a,b) => b.first.observed_at.localeCompare(a.first.observed_at));
+  const banner = document.createElement("p");
+  banner.textContent = state?.blocks ? active.length + " in osservazione · " +
+    state.completed + " conclusi · " + state.blocks + "/" + state.total_blocks +
+    " blocchi con radar · " + shortDate5(state.updated) : "In attesa delle prime scansioni del nuovo radar.";
+  section.append(banner);
+  const formatVol = v => Number.isFinite(v) ? v.toLocaleString("it-IT",{maximumFractionDigits:2})+"×" : "n/d";
+  function addRow(parent,r) {
+    const d = document.createElement("details");
+    d.className = "recoveryCard55";
+    const f = r.first, l = r.latest;
+    const label = r.status === "completed" ? "Concluso" : r.status === "blocked" ?
+      "Dati sospesi" : r.stale ? "Da aggiornare" : "In osservazione";
+    const news = (data.rows || []).find(x => x.symbol === r.symbol && x.news?.status === "available");
+    const relevant = (news?.news?.items || []).filter(x => ["catalizzatore possibile","rischio","indiscrezione"].includes(x.label));
+    const sector = (data.monitor?.sectors || []).find(x => x.name === r.sector);
+    d.innerHTML = `<summary>${esc(r.name)} (${esc(r.symbol)}) · ${esc(label)} · ${percent51(l.return_pct)}</summary>
+      <p><small>Prima osservazione: ${esc(shortDate5(f.observed_at))} · chiusura ${esc(f.date)}</small></p>
+      <div class="quick51"><div><small>Ribasso precedente</small><strong class="neg51">${percent51(f.drawdown_pct)}</strong></div>
+      <div><small>Primo recupero</small><strong class="pos51">${percent51(f.change_pct)}</strong></div>
+      <div><small>Volumi al recupero</small><strong>${formatVol(f.rvol)}</strong></div>
+      <div><small>Dal prezzo osservato</small><strong class="${l.return_pct < 0 ? "neg51" : "pos51"}">${percent51(l.return_pct)}</strong></div></div>
+      <p>Prezzo iniziale: ${esc(price51(f.price,r.currency))} · ultima chiusura: ${esc(price51(l.price,r.currency))} (${esc(l.date)}) · ${esc(l.sessions)}/10 sedute.</p>
+      <p>5 sedute: ${percent51(r.horizons?.["5"]?.return_pct)} · 10 sedute: ${percent51(r.horizons?.["10"]?.return_pct)}</p>
+      <p>Settore: ${esc(r.sector || "n/d")}${sector && Number.isFinite(sector.median) ? " · mediana dei titoli analizzati a 5 sedute: "+percent51(sector.median) : ""}.</p>
+      <p><strong>Catalizzatori e rischi:</strong> ${news ? "Notizie dell'ultima analisi approfondita associata (da verificare).":"Non verificati dal radar tecnico."}</p>
+      ${relevant.slice(0,3).map(x=>`<p><small>${esc(x.label)} · ${esc(x.date)} · ${esc(x.title)} ${safeLink(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener">Fonte</a>`:""}</small></p>`).join("")}
+      ${r.reason ? "<p>"+esc(r.reason)+"</p>" : ""}
+      <small>Rendimento teorico tra chiusure, senza costi, non un prezzo eseguibile o una probabilità di rialzo.</small>`;
+    parent.append(d);
+  }
+  active.slice(0,3).forEach(r=>addRow(section,r));
+  if (active.length > 3 || recent.length) {
+    const more = document.createElement("details");
+    const title = document.createElement("summary");
+    title.textContent = "Altre osservazioni e storico recente (" + (Math.max(0,active.length-3)+recent.length) + ")";
+    more.append(title);
+    [...active.slice(3), ...recent].forEach(r=>addRow(more,r));
+    section.append(more);
+  }
+  if (state?.blocks && !active.length) section.append(document.createTextNode("Nessuna opportunità attiva rilevata nei blocchi disponibili."));
+  if (state) exportButtons5(section,"recuperi tecnici",state);
+  const optimize = main.querySelector("#optimize51");
+  if (optimize) optimize.before(section); else main.append(section);
+}
