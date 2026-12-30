@@ -282,6 +282,13 @@ def main():
         old["validation"] = json.loads(validation.read_text())
     from cohorts import freeze
 
+    # Experimental tracking must not change qualification or paper positions.
+    try:
+        from near561 import observe
+        observe(old, rows, now)
+    except Exception as exc:
+        old.setdefault("monitor", {}).setdefault("near561", {"records": {}}).update(
+            status="non aggiornato", error=type(exc).__name__)
     freeze(old, rows, now)
     old = clean(old)
     archive("scans", dict(time=now, rows=old["rows"], diagnostics=old["deep_status"]))
@@ -291,4 +298,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 

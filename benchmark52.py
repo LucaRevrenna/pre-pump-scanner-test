@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from statistics import median, mean
 from functools import lru_cache
 import math
+from copy import deepcopy
 
 SYMBOL = "SWDA.MI"
 ISIN = "IE00B4L5Y983"
@@ -273,6 +274,7 @@ def portfolio_metrics(paper, base, marks, cutoff):
             result[k] = {"stock_pct": pct(net, cap), "swda_pct": pct(ref, cap),
                          "excess_pp": pct(net, cap)-pct(ref, cap),
                          "portfolio_net_eur": net, "swda_net_eur": ref, "initial": cap,
+                         "cash_pct": 100*b["cash"]/net if net > 0 else None,
                          "book_time": t.isoformat(), "market_start": base, "market_end": last,
                          "portfolio_drawdown_pct": dd(p_values) if full else None,
                          "swda_drawdown_pct": dd(m_values) if full else None,
@@ -312,28 +314,49 @@ def calculate(data, marks, fx, now):
     state.update(status="aggiornato", updated=iso(now))
 
 
+def completed_daily(frame, cal, now):
+    """Exclude the in-progress daily candle before strict quality checks."""
+    from quality421 import checked
+    cutoff = stamp(now)
+    if frame.empty:
+        raise ValueError("storico benchmark assente")
+    dates = [i.date() for i in frame.index]
+    valid = [cal.is_session(d) and cal.session_close(d) + timedelta(minutes=10) <= cutoff
+             for d in dates]
+    daily, bad = checked(frame.loc[valid])
+    if bad.any() or ("Dividends" in daily and daily.Dividends.fillna(0).ne(0).any()):
+        raise ValueError("evento benchmark da verificare")
+    session = cal.date_to_session(cutoff.astimezone(cal.tz).date(), direction="previous")
+    if cal.session_close(session) + timedelta(minutes=10) > cutoff:
+        session = cal.previous_session(session)
+    if daily.index[-1].date() != session.date() or daily.Volume.iloc[-1] <= 0:
+        raise ValueError("ultima seduta completata mancante")
+    return daily
+
+
 def refresh(data, now):
     """Non-critical enrichment. Provider errors never abort the scanner."""
     if not data.get("experiment", {}).get("started"):
         return
     state = section(data)
     state["attempted"] = iso(now)
+    stage = "inizializzazione"
     try:
-        import pandas as pd
         from market import Ticker, calendar, fx_series
         from quality421 import checked
         from upgrades44 import historical_rate
         cal = calendar("MIL")
         ticker = Ticker(SYMBOL)
+        stage = "identità ETF"
         info = ticker.get_info()
         if info.get("currency") != "EUR" or info.get("quoteType") != "ETF" or info.get("exchange") != "MIL":
             raise ValueError("Identità benchmark non verificata")
         # No ETF is added to the equity scanner universe.
         start = (stamp(data["experiment"]["started"]) - timedelta(days=7)).date().isoformat()
+        stage = "download storico giornaliero"
         daily = ticker.history(start=start, auto_adjust=False, actions=True)
-        daily, bad = checked(daily)
-        if bad.any() or daily.get("Dividends", pd.Series(0, index=daily.index)).fillna(0).ne(0).any():
-            raise ValueError("Evento benchmark da verificare")
+        stage = "validazione sedute SWDA concluse"
+        daily = completed_daily(daily, cal, now)
         market = dict(state.get("marks", {}))
         cutoff = stamp(now)
         def record(t, price):
@@ -377,18 +400,25 @@ def refresh(data, now):
                 raise ValueError("Cambio mancante")
             series, scale = rates[currency]
             return scale if series is None else historical_rate(series, time, scale)
+        stage = "calcolo confronto e cambi"
         marks = Marks(market, expected)
         if not marks.times:
             raise ValueError("Prezzi SWDA assenti")
-        calculate(data, marks, fx, now)
+        # Do not destroy the last coherent comparison on an interrupted refresh.
+        candidate = deepcopy(state)
+        working = dict(data, benchmark52=candidate)
+        calculate(working, marks, fx, now)
         # Retain values actually used (anchors and paired observations), not the
         # entire intraday download. Git preserves previous snapshots.
-        state["marks"] = marks.used
+        candidate["marks"] = marks.used
     except Exception as exc:
         state["status"] = "non aggiornato"
         state["error"] = type(exc).__name__
+        state["error_stage"] = stage
     else:
-        state.pop("error", None)
+        candidate.pop("error", None)
+        candidate.pop("error_stage", None)
+        data["benchmark52"] = candidate
 
 def main():
     import json
@@ -407,3 +437,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

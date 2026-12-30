@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime, timezone, timedelta
-from top30 import ranking, evidence, summarize, latest_session
+from top30 import ranking, evidence, summarize, latest_session, parse_directory
 
 OPEN = datetime(2026,12,29,14,30,tzinfo=timezone.utc)
 CLOSE = OPEN + timedelta(hours=6,minutes=30)
@@ -9,11 +9,11 @@ START = OPEN-timedelta(days=8)
 def quote(symbol, pct, **extra):
     return dict(symbol=symbol,longName=symbol+" Corp",exchange="NMS",
                 quoteType="EQUITY",regularMarketChangePercent=pct,
-                regularMarketTime=CLOSE.timestamp(), regularMarketPrice=10, **extra)
+                regularMarketTime=CLOSE.timestamp(), regularMarketPrice=10, currency="USD", **extra)
 
 class AuditTests(unittest.TestCase):
     def test_rank_no_minimum_threshold(self):
-        rows,rejected = ranking([quote(f"S{i}",i+1) for i in range(40)],OPEN,CLOSE)
+        rows,rejected = ranking([quote(f"S{i}",i+1) for i in range(40)],OPEN,CLOSE,{f"S{i}": True for i in range(40)})
         self.assertEqual(len(rows),30)
         self.assertEqual(rows[0]["symbol"],"S39")
         self.assertEqual(rows[-1]["return_pct"],11)
@@ -23,9 +23,13 @@ class AuditTests(unittest.TestCase):
         stale = quote("STALE",60)
         stale["regularMarketTime"] = (OPEN-timedelta(days=1)).timestamp()
         etf = quote("FUND",90);etf["quoteType"]="ETF"
-        rows,_ = ranking([quote("A",10),etf,stale],OPEN,CLOSE)
-        self.assertEqual([x["symbol"] for x in rows],["STALE","A"])
-        self.assertFalse(rows[0]["session_quote"])
+        directory = parse_directory("Symbol|Security Name|ETF|Test Issue\nA|A Corp Common Stock|N|N\nSTALE|Stale Corp|N|N\nCCGWW|Company Warrants|N|N\nW|Wayfair Common Stock|N|N\n")
+        rows,rejected = ranking([quote("A",10),etf,stale,quote("CCGWW",500),quote("W",4),quote("UNKNOWN",600)],OPEN,CLOSE,directory)
+        self.assertEqual([x["symbol"] for x in rows],["A","W"])
+        self.assertEqual(rejected["quotazione fuori seduta"],1)
+        self.assertEqual(rejected["strumento escluso o non presente nella directory"],2)
+        with self.assertRaises(ValueError):
+            parse_directory("not a directory")
 
     def test_original_only(self):
         d = {"history":[dict(symbol="A",proposed=(OPEN-timedelta(days=1)).isoformat(),
@@ -70,8 +74,13 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(len(r["days"]),5)
         self.assertNotEqual(r["days"][-1]["date"],str(days[-1].date()))
         with patch.dict(sys.modules,{"market":fake, "requests":types.ModuleType("requests")}):
-            with self.assertRaises(ValueError):
-                preceding(frame,days,{"return_pct":80,"close":15,"session_quote":True})
+            invalid = preceding(frame,days,{"return_pct":80,"close":15,"session_quote":True})
+            self.assertEqual(invalid["quality"],"non verificato")
+            self.assertEqual(len(invalid["days"]),5)
+            missing = preceding(frame.iloc[:-1],days,{"return_pct":20,"close":15,"session_quote":True})
+            self.assertEqual(missing["quality"],"non verificato")
+            self.assertEqual(len(missing["days"]),5)
 
 if __name__ == "__main__":
     unittest.main()
+

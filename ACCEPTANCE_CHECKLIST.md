@@ -558,3 +558,8 @@ P · Rilascio sospeso. PR per sola revisione, nessun merge.
 ## Addendum 5.6 – Audit Top 30 USA
 - V (fixture): classifica senza soglia +15%, esclusioni, orari e score originali, finestra cinque sedute, volumi antecedenti, denominatore esplicito, dati mancanti.
 - O: conferma classifica e quote live, CI completa e browser mobile; nessuna modifica operativa prima del collaudo.
+
+
+## 5.6.1
+
+Verificare Top 30 con directory e seduta corrente, profili precedenti senza look-ahead, separazione coorte radar da storico e paper, SWDA senza candela aperta, compatibilità UI 5.6.1, nessun file dati/config modificato nella PR. Confermare i provider alla prossima scansione.

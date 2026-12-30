@@ -96,3 +96,8 @@ notifica o deploy durante il collaudo.
 ## 5.6 – Top 30 USA
 `python -m unittest -v test_top30`: cinque test isolati passati in locale; ranking senza soglia, esclusione ETF / timestamp stale, punteggi originali, finestra as-of e assenza di look-ahead, denominatore e riconciliazione.
 Compilazione Python e Node syntax check passati. Test Browser_check aggiunto per export, selezione seduta, dettaglio, dati parziali e mobile; CI completa e controllo Yahoo reale necessari prima dell'attivazione. Nessuna chiamata reale ai provider, notifica o deploy durante lo sviluppo.
+
+
+## 5.6.1
+
+Prove isolate test_top30, test_benchmark52, test_near561: esclusioni directory, timestamp stale, storico prima di evento non confermato, candela SWDA incompleta, assenza seduta, isolamento radar e quarantena. Browser fixture e CI richieste prima del merge; occorre una scansione reale per verificare i provider.
