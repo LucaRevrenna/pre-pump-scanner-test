@@ -84,3 +84,8 @@ giorni. Dopo la promozione occorrono nuove scansioni dei blocchi per popolarla.
 
 ## 5.6 – Top 30 USA
 Classifica Yahoo screener US Equity, senza soglia di prezzo o capitalizzazione, filtrata per borse USA e nomi strumenti; classificazione preliminare, non garanzia di copertura esaustiva o esclusione di ogni strumento ambiguo. Se provider non raggiungibile, orario incoerente, rettifica sospetta o barra mancante, l'audit non inventa un risultato; non può ricostruire la classifica definitiva di una seduta già superata. Nessun recupero automatico di notizie storiche. Frequenze solo descrittive; studio con controlli e falsi positivi ancora necessario. Attivazione dopo verifica CI e ciclo reale.
+
+
+## 5.6.1
+
+Directory corrente NasdaqTrader e Yahoo non garantiscono copertura completa né identità storica; se directory non disponibile l'audit non inventa risultati. Confronti SWDA precedenti conservati in caso di errore, nuova validazione richiede dato dell'ultima seduta conclusa. Coorte 50–59 non altera segnali o portafogli, segue solo nuove osservazioni deep e variazioni indicative non rettificate; nessuna prova di superiorità. Benchmark interamente investito, non corretto per la quota di liquidità. Intervalli mancanti dei portafogli restano incompleti.

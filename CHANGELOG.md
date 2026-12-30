@@ -110,3 +110,8 @@ operazione; algoritmo operativo, storico, Giorno Zero invariati.
 - Confronto con segnali originali e copertura nei cinque giorni precedenti; stato dei dati, ricostruzione OHLCV senza look-ahead, archivi immutabili.
 - Storico, selezione seduta, dettaglio, export per ChatGPT; 60 sedute recenti nell'app, archivi completi separati.
 - Nessun cambiamento a segnali, strategie, portafogli, Giorno Zero o notifiche. Classifica del fornitore, non classifica certificata di ogni borsa.
+
+
+## 5.6.1
+
+Top 30: filtro directory NasdaqTrader e data seduta, paginazione limitata, ricostruzione precedente indipendente. Benchmark: sole sedute concluse, diagnostica e confronto atomico; quota liquidità. Coorte osservativa 50–59 separata. Nessun cambio soglia, storico, config o portafogli.

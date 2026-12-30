@@ -8,6 +8,8 @@ from pathlib import Path
 import math
 import json
 import re
+import csv
+import io
 from missed54 import timestamp, finite, archived_broad_index, reasons
 
 LIMIT = 30
@@ -37,11 +39,43 @@ def quote_time(raw):
     return timestamp(raw)
 
 
-def ranking(quotes, opening, closing):
-    """Rank raw screener returns, not scanner score or liquidity.
-    Reject explicit non-equities; retain ambiguous or stale candidates with
-    flags instead of pretending they did not exist.
-    """
+def parse_directory(content):
+    """Use exchange listing metadata, not Yahoo's often broad EQUITY label."""
+    reader = csv.DictReader(io.StringIO(content), delimiter="|")
+    fields = set(reader.fieldnames or [])
+    if not {"ETF", "Test Issue", "Security Name"} <= fields or not fields & {"Symbol", "ACT Symbol"}:
+        raise ValueError("directory non valida")
+    result = {}
+    for row in reader:
+        name = row.get("Security Name") or ""
+        if not name or not row.get("ETF") or not row.get("Test Issue"):
+            continue
+        eligible = (row["ETF"] == "N" and row["Test Issue"] == "N"
+                    and not EXCLUDED.search(name)
+                    and not re.search(r"\b(?:wts?|rts?|subscription|fund|notes?|bonds?|debentures?)\b", name, re.I))
+        for field in ("Symbol", "ACT Symbol", "NASDAQ Symbol", "CQS Symbol"):
+            symbol = (row.get(field) or "").strip().upper().replace(".", "-")
+            if symbol and re.fullmatch(r"[A-Z0-9][A-Z0-9-]{0,20}", symbol):
+                result[symbol] = result.get(symbol, True) and eligible
+    if not result:
+        raise ValueError("directory vuota")
+    return result
+
+
+def load_directory():
+    import requests
+    result = {}
+    for name in ("nasdaqlisted", "otherlisted"):
+        response = requests.get(
+            f"https://www.nasdaqtrader.com/dynamic/SymDir/{name}.txt", timeout=20)
+        response.raise_for_status()
+        for symbol, eligible in parse_directory(response.text).items():
+            result[symbol] = result.get(symbol, True) and eligible
+    return result
+
+
+def ranking(quotes, opening, closing, directory):
+    """Rank current-session eligible exchange listings; uncertainty excluded."""
     rows, seen = [], set()
     rejected = Counter()
     for q in quotes:
@@ -53,25 +87,29 @@ def ranking(quotes, opening, closing):
         if not re.fullmatch(r"[A-Z0-9][A-Z0-9.-]{0,20}", s) or EXCLUDED.search(name):
             rejected["strumento escluso"] += 1
             continue
-        if s in seen:
-            rejected["duplicato"] += 1
+        if directory.get(s.replace(".", "-")) is not True:
+            rejected["strumento escluso o non presente nella directory"] += 1
             continue
-        seen.add(s)
+        when = quote_time(q.get("regularMarketTime"))
+        if when is None or not opening <= when <= closing + timedelta(minutes=20):
+            rejected["quotazione fuori seduta"] += 1
+            continue
         pct = finite(q.get("regularMarketChangePercent"))
-        if pct is None:
-            rejected["variazione assente"] += 1
+        close = finite(q.get("regularMarketPrice"))
+        if pct is None or close is None or close <= 0 or q.get("currency") != "USD":
+            rejected["prezzo, valuta o variazione non verificabili"] += 1
             continue
         if pct <= 0:
             continue
-        when = quote_time(q.get("regularMarketTime"))
-        valid = when is not None and opening <= when <= closing + timedelta(minutes=20)
-        # A regular trade earlier than closing can be genuine (illiquidity),
-        # but requires confirmation by the daily bar.
+        normalized = s.replace(".", "-")
+        if normalized in seen:
+            rejected["duplicato"] += 1
+            continue
+        seen.add(normalized)
         rows.append(dict(symbol=s, name=name, exchange=q["exchange"],
                          currency=q.get("currency"), return_pct=pct,
-                         quote_at=when.isoformat() if when else None,
-                         session_quote=valid, close=finite(q.get("regularMarketPrice")),
-                         identity_status="classificazione iniziale fornitore"))
+                         quote_at=when.isoformat(), session_quote=True, close=close,
+                         identity_status="directory NasdaqTrader e classificazione Yahoo"))
     rows.sort(key=lambda r: (-r["return_pct"], r["symbol"]))
     return [dict(r, rank=i) for i, r in enumerate(rows[:LIMIT], 1)], dict(rejected)
 
@@ -128,28 +166,36 @@ def preceding(frame, sessions, quote):
     """
     from quality421 import checked
     from engine import features
-    if len(frame) == 0:
-        raise ValueError("storico assente")
     dates = [str(x.date()) for x in frame.index]
     wanted = [str(x.date()) for x in sessions]
-    if len(set(dates)) != len(dates) or not set(wanted) <= set(dates):
-        raise ValueError("sedute mancanti")
-    d = frame.iloc[[dates.index(x) for x in wanted]].copy()
-    d, bad = checked(d)
-    if bad.iloc[-1]:
-        raise ValueError("rialzo estremo o rettifica da verificare")
-    pct = float((d.Close.iloc[-1] / d.Close.iloc[-2]-1)*100)
-    if abs(pct-quote["return_pct"]) > max(.15, abs(pct)*.01):
-        raise ValueError("rialzo non riconciliato con classifica")
-    if quote.get("close") is not None and not math.isclose(d.Close.iloc[-1], quote["close"], rel_tol=.005):
-        raise ValueError("chiusura non riconciliata")
-    if not quote.get("session_quote"):
-        raise ValueError("orario classifica non verificato")
-    result = dict(quality="verificato", verified_return_pct=pct)
-    # No technical calculation can use the rally bar.
-    prior = d.iloc[:-1]
-    if bad.iloc[:-1].any():
-        return dict(result, prior_status="rettifica o movimento estremo precedente")
+    result = dict(quality="non verificato", prior_status="sedute precedenti mancanti")
+    if len(set(dates)) != len(dates):
+        return dict(result, quality_reason="date duplicate")
+    def select(names):
+        if not set(names) <= set(dates):
+            raise ValueError("sedute mancanti")
+        return frame.iloc[[dates.index(x) for x in names]].copy()
+    try:
+        event, bad = checked(select(wanted[-2:]))
+        if bad.any() or "Stock Splits" not in event:
+            raise ValueError("rialzo estremo o rettifica da verificare")
+        pct = float((event.Close.iloc[-1] / event.Close.iloc[-2]-1)*100)
+        if abs(pct-quote["return_pct"]) > max(.15, abs(pct)*.01):
+            raise ValueError("rialzo non riconciliato con classifica")
+        if quote.get("close") is None or not math.isclose(event.Close.iloc[-1], quote["close"], rel_tol=.005):
+            raise ValueError("chiusura non riconciliata")
+        if not quote.get("session_quote"):
+            raise ValueError("orario classifica non verificato")
+        result.update(quality="verificato", verified_return_pct=pct)
+    except (ValueError, KeyError) as exc:
+        result["quality_reason"] = str(exc)[:160]
+    # The preceding interval is independent of the event's quality.
+    try:
+        prior, bad = checked(select(wanted[:-1]))
+        if len(prior) < 26 or bad.any() or "Stock Splits" not in prior:
+            raise ValueError("rettifica o storico precedente incompleto")
+    except (ValueError, KeyError) as exc:
+        return dict(result, prior_status=str(exc)[:160])
     f = features(prior)
     days = []
     for i in range(len(prior)-5, len(prior)):
@@ -201,17 +247,26 @@ def main():
     report = reports.get(date)
     if not report or not report.get("rows"):
         try:
-            response = screen(EquityQuery("eq", ["region", "us"]), size=250,
-                              sortField="percentchange", sortAsc=False)
-            rows, rejected = ranking(response.get("quotes", []), opening, closing)
+            directory = load_directory()
+            quotes = []
+            for offset in range(0, 1000, 250):
+                response = screen(EquityQuery("eq", ["region", "us"]), size=250,
+                                  offset=offset, sortField="percentchange", sortAsc=False)
+                page = response.get("quotes", [])
+                quotes.extend(page)
+                rows, rejected = ranking(quotes, opening, closing, directory)
+                if len(rows) >= LIMIT or len(page) < 250:
+                    break
         except Exception as exc:
             state["status"] = "classifica non disponibile: " + type(exc).__name__
             state["last_attempt"] = now.isoformat()
+            state["attempted_session"] = date
             save(PATH, data)
             return
         if not rows or not any(r["session_quote"] for r in rows):
             state["status"] = "classifica assente o riferita a un'altra seduta"
             state["last_attempt"] = now.isoformat()
+            state["attempted_session"] = date
             save(PATH, data)
             return
         pending = {r["symbol"]: {"probe": {"date":date,"symbol":r["symbol"]}} for r in rows}
@@ -220,7 +275,8 @@ def main():
             r.update(evidence(r["symbol"],data,opening,closing,start,broad.get(r["symbol"],[]),r["exchange"]))
             r["quality"] = "da verificare"
         report = dict(date=date, acquired=now.isoformat(), source="Yahoo Finance · US equity screener",
-                      scope="NASDAQ / NYSE / NYSE American / Arca, copertura del fornitore non garantita",
+                      scope="NASDAQ / NYSE / NYSE American / Arca; directory NasdaqTrader, copertura del fornitore non garantita",
+                      ranking_version=2,
                       rows=rows, excluded=rejected, requested=LIMIT, finished=False,
                       ranking_status="campione del fornitore; non certificato", summary=summarize(rows))
         reports[date] = report
@@ -258,6 +314,7 @@ def main():
     report["finished"] = not any(r["quality"] == "da verificare" for r in rows)
     report["summary"] = summarize(rows)
     state["last_attempt"] = now.isoformat()
+    state["attempted_session"] = date
     state["status"] = "audit terminato" if report["finished"] else "audit parziale"
     if report["finished"]:
         archive("top30-audit", report)
@@ -270,3 +327,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

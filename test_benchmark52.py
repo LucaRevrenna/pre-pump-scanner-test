@@ -2,7 +2,7 @@ import unittest
 from copy import deepcopy
 from datetime import timedelta
 from benchmark52 import (Marks, stamp, paired, calculate, key, section, buy_hold,
-                         dd, summarize, signal_metrics)
+                         dd, summarize, signal_metrics, completed_daily)
 
 T0 = "2026-12-17T14:00:00+00:00"
 T1 = "2026-12-18T16:00:00+00:00"
@@ -78,6 +78,27 @@ class BenchmarkTest(unittest.TestCase):
         later=signal_metrics(h,original,stock,missing,fx,stamp(NOW))
         self.assertEqual(later["horizons"]["5"],original["horizons"]["5"])
 
+    def test_completed_daily_ignores_invalid_open_session(self):
+        import pandas as pd
+        from datetime import timezone
+        from types import SimpleNamespace
+        days = pd.bdate_range("2026-12-28",periods=3)
+        idx = days.tz_localize("UTC")
+        calendar = SimpleNamespace(
+            tz=timezone.utc, is_session=lambda d: pd.Timestamp(d) in days,
+            session_close=lambda d: pd.Timestamp(d).tz_localize("UTC")+timedelta(hours=16),
+            date_to_session=lambda d,direction: pd.Timestamp(d),
+            previous_session=lambda d: d-timedelta(days=1))
+        frame = pd.DataFrame(dict(Open=[100,101,None],High=[102,103,None],
+            Low=[99,100,None],Close=[101,102,None],Volume=[20,30,None]),index=idx)
+        done = completed_daily(frame,calendar,"2026-12-30T12:00:00+00:00")
+        self.assertEqual(len(done),2)
+        with self.assertRaises(ValueError):
+            completed_daily(frame.iloc[:1],calendar,"2026-12-30T12:00:00+00:00")
+        frame.loc[idx[1],"Close"] = None
+        with self.assertRaises(ValueError):
+            completed_daily(frame,calendar,"2026-12-30T12:00:00+00:00")
+
     def test_cost_and_drawdown(self):
         self.assertLess(buy_hold(20000,100,100),20000)
         self.assertLess(buy_hold(20000,100,110),22000)
@@ -85,3 +106,4 @@ class BenchmarkTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

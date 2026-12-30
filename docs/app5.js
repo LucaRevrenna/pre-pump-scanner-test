@@ -223,7 +223,7 @@ function health5(m) {
       (it.attempted ?? 0) +
       (it.details ? " · analisi orarie riuscite " + it.hourly_success : ""),
     c
-      ? "Copertura univoca del ciclo corrente · " +
+      ? "Copertura reale del ciclo corrente (non intero universo) · " +
         c.covered +
         " su " +
         c.total +
@@ -555,6 +555,7 @@ function show(p) {
             benchmark52: data.benchmark52 ?? null,
             missedDaily54: data.monitor?.missed54 ?? null,
             top30: data.monitor?.top30 ?? null,
+            near561: data.monitor?.near561 ?? null,
             recovery55: data.recovery55 ?? null,
             configuration: data.algorithm_config || data.paper?.config,
             thresholds: data.thresholds || {
@@ -666,6 +667,7 @@ function show(p) {
   simplifyPage51(p, m);
   renderBenchmark52(p, m);
   renderRecovery55(p, m);
+  renderNear561(p, m);
 }
 const style5 = document.createElement("style");
 style5.textContent =
@@ -773,7 +775,7 @@ function restoreManual5(raw) {
 
 
 // Interface 5.4, daily opportunity audit, portfolio charts and benchmark research. Signal algorithm and export schema stay 5.0.1.
-const UI_VERSION = "5.6";
+const UI_VERSION = "5.6.1";
 const positive51 = (x) => typeof x === "number" && Number.isFinite(x) && x > 0;
 const probabilityValue51 = (x) =>
   typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 100;
@@ -1226,6 +1228,7 @@ function renderBenchmark52(p, m) {
     card.innerHTML = `<h2>Lo scanner batte SWDA?</h2>
       <div class="quick51"><div><small>Segnali sopra SWDA</small><strong>${valid ? num(100*s.beat/s.n,1)+"%" : "n/d"}</strong></div><div><small>Vantaggio mediano</small><strong>${valid ? pp52(s.median_excess_pp) : "n/d"}</strong></div></div>
       <small>${valid ? esc(s.n)+" confrontabili su "+esc(s.total)+" · "+esc(shortDate5(b.updated)) : "In attesa di confronti aggiornati. Nessun dato mancante è contato come zero."}</small>
+      ${!valid && b?.updated ? "<p><small>Ultimo confronto disponibile: "+esc(shortDate5(b.updated))+"; non aggiornato"+(b.error_stage ? " · "+esc(b.error_stage) : "")+".</small></p>" : ""}
       <h3>Vantaggio mediano a parità di orizzonte</h3>${benchmarkBars52([5,10,20,60,90].map(n=>[n+" sedute",b?.summary?.horizons?.[n]?.median_excess_pp,b?.summary?.horizons?.[n]?.n]))}
       <details><summary>Statistiche e andamento nel tempo</summary>
       <p>Rendimento medio in EUR: azioni ${valid ? pct52(s.mean_stock_pct) : "n/d"} · SWDA ${valid ? pct52(s.mean_swda_pct) : "n/d"}.</p>
@@ -1246,8 +1249,9 @@ function renderBenchmark52(p, m) {
     </tbody></table><small>* Liquidazione stimata, commissioni e spread inclusi; dividendi delle azioni e fiscalità esclusi. † Quotazioni incomplete o da verificare. Manuale escluso perché locale.</small>
     <details><summary>Rischio e metodo di confronto</summary>
     <p>Data di riferimento: ${esc(shortDate5(b?.updated))}. Prezzi teorici, non esecuzioni. Il benchmark investe tutto il capitale iniziale salvo costi e resto non investibile.</p>
-    <table class="benchTable52"><thead><tr><th>Strategia</th><th>Drawdown</th><th>SWDA</th><th>Campione</th></tr></thead><tbody>
-      ${rows.map(([k])=>{const x=b?.status==="aggiornato" ? b.portfolios?.[k] : null;return `<tr><td>${esc(k)}</td><td>${pct52(x?.portfolio_drawdown_pct)}</td><td>${pct52(x?.swda_drawdown_pct)}</td><td>${x ? esc(x.risk_samples)+"/"+esc(x.risk_total) : "n/d"}</td></tr>`;}).join("")}</tbody></table>
+    <p>La quota di liquidità è importante: un portafoglio quasi tutto in contanti non ha la stessa esposizione al mercato di SWDA.</p>
+    <table class="benchTable52"><thead><tr><th>Strategia</th><th>Liquidità</th><th>Drawdown</th><th>SWDA</th><th>Campione</th></tr></thead><tbody>
+      ${rows.map(([k])=>{const x=b?.status==="aggiornato" ? b.portfolios?.[k] : null;return `<tr><td>${esc(k)}</td><td>${pct52(x?.cash_pct)}</td><td>${pct52(x?.portfolio_drawdown_pct)}</td><td>${pct52(x?.swda_drawdown_pct)}</td><td>${x ? esc(x.risk_samples)+"/"+esc(x.risk_total) : "n/d"}</td></tr>`;}).join("")}</tbody></table>
       <small>Drawdown solo su tutti gli istanti della curva recente abbinabili; se manca un dato resta n/d. Non è il drawdown intraday completo.</small></details>`;
     exportButtons5(card,"confronto portafogli SWDA",b?.portfolios ?? {});
     m.prepend(card);
@@ -1654,6 +1658,12 @@ function renderTop30(page, main) {
     article.append(message);
     return;
   }
+  if (state?.last_attempt) {
+    const status = document.createElement("small");
+    status.textContent = "Ultimo tentativo: " + shortDate5(state.last_attempt) +
+      (state.attempted_session ? " · seduta " + state.attempted_session : "") + " · " + (state.status || "");
+    article.append(status);
+  }
   const label = document.createElement("label");
   label.textContent = "Seduta ";
   const choose = document.createElement("select");
@@ -1670,11 +1680,13 @@ function renderTop30(page, main) {
   const draw = () => {
     const r = reports[choose.value], sum = r.summary || {};
     const count = r.rows?.length || 0;
-    area.innerHTML = `<div class="auditCounts54"><div><strong>${count}/30</strong><small>In classifica</small></div>
-      <div><strong>${sum.categories?.intercettata_prima || 0}</strong><small>Segnalate prima</small></div>
+    const old = r.ranking_version !== 2;
+    area.innerHTML = `${old ? '<p><strong>Classifica precedente alla 5.6.1: non certificata; possibili strumenti non azionari o quotazioni di altre sedute.</strong></p>' : ''}
+      <div class="auditCounts54"><div><strong>${count}/30</strong><small>In classifica</small></div>
+      <div><strong>${sum.prior_confirmed ?? "—"}</strong><small>Verificate e segnalate prima</small></div>
       <div><strong>${sum.verified || 0}</strong><small>Rialzi verificati</small></div></div>
       <p><small>${esc(r.source || "")} · ${esc(r.scope || "")} · ${esc(r.ranking_status || "")}.${!r.finished || count < 30 ? " Dati parziali." : ""}</small></p>
-      <p><strong>${esc(n54(sum.capture_pct,"%"))}</strong> intercettate tra i ${sum.coverage_denominator || 0} casi con rialzo verificato e copertura documentata. Non è una probabilità predittiva.</p>`;
+      <p><strong>${old ? "n/d" : esc(n54(sum.capture_pct,"%"))}</strong> intercettate tra i ${sum.coverage_denominator || 0} casi con rialzo verificato e copertura documentata. Non è una probabilità predittiva.</p>`;
     for (const x of r.rows || []) {
       const row = document.createElement("details");
       row.className = "auditCase54";
@@ -1694,4 +1706,26 @@ function renderTop30(page, main) {
   };
   choose.addEventListener("change", draw); draw();
   exportButtons5(article, "audit top 30", state);
+}
+
+
+// 5.6.1: prospective watch cohort, never an operational signal.
+function renderNear561(page, main) {
+  if (page !== "scan") return;
+  const state = data.monitor?.near561;
+  const rows = Object.values(state?.records || {}).filter(r =>
+    Date.parse(state?.updated) - Date.parse(r.first?.observed) <= 45*86400000
+  ).sort((a,b)=>Date.parse(b.first.observed)-Date.parse(a.first.observed)||b.first.score-a.first.score);
+  const card = document.createElement("article");
+  card.id = "near561";
+  card.innerHTML = `<h2>Azioni sotto osservazione</h2><p>Voto 50–59/100, escluse solo per il punteggio. <strong>Non sono segnali di acquisto.</strong></p>
+    <small>${state?.updated ? esc(shortDate5(state.updated))+" · "+esc(state.status || "") : "In attesa delle nuove scansioni."} · ${rows.length} osservazioni recenti</small>`;
+  if (rows.length) {
+    const detail = document.createElement("details");
+    detail.innerHTML = `<summary>Vedi i titoli osservati</summary>${rows.slice(0,30).map(r=>`<div class="auditCase54"><strong>${esc(r.symbol)} · ${esc(r.name)}</strong><small>Voto originario ${esc(r.first.score)}/100 · ${esc(shortDate5(r.first.observed))}</small><p>Variazione tra chiusure osservate: ${r.quarantine ? "da verificare (movimento anomalo)" : pct52(r.latest?.return_pct)}.</p></div>`).join("")}
+      <small>Prezzi di chiusura in valuta locale, non esecuzioni. Rendimenti indicativi, senza verifica indipendente di rettifiche o sessioni mancanti. Max 30 recenti, elenco completo nell'export.</small>`;
+    card.append(detail);
+  }
+  exportButtons5(card,"azioni sotto osservazione",state ?? null);
+  main.append(card);
 }
