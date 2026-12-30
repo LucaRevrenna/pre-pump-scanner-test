@@ -178,12 +178,6 @@ def run():
                             )
                         page.wait_for_selector(".health5")
                         assert "5.6.1" in page.locator("h1").inner_text()
-                        page.evaluate("show('scan')")
-                        near = page.locator("#near561")
-                        assert near.is_visible()
-                        near.get_by_text("Vedi i titoli osservati").click()
-                        assert "55/100" in near.inner_text()
-                        assert "Non sono segnali di acquisto" in near.inner_text()
                         assert "5.0.1" in page.locator(".health5").text_content()
                         assert (
                             page.evaluate(
@@ -251,6 +245,12 @@ def run():
                     assert payload["recovery55"] == baseline["recovery55"]
                     assert payload["top30"] == baseline["monitor"]["top30"]
                     assert payload["near561"] == baseline["monitor"]["near561"]
+                    near = page.locator("#near561")
+                    assert near.is_visible()
+                    near.get_by_text("Vedi i titoli osservati").click()
+                    assert "55/100" in near.inner_text()
+                    assert "Non sono segnali di acquisto" in near.inner_text()
+                    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                     radar = page.locator("#recovery55")
                     assert radar.is_visible()
                     radar.locator(".recoveryCard55 > summary").click()
